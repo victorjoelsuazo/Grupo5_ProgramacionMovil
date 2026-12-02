@@ -1,3 +1,4 @@
+
 class Subasta {
   final String id;
   final String titulo;
@@ -27,25 +28,41 @@ class Subasta {
 
   String get tiempoRestante {
     final resto = fechaCierre.difference(DateTime.now());
+
     if (resto.isNegative) return 'Finalizada';
+
     if (resto.inDays >= 1) {
       return '${resto.inDays} día${resto.inDays == 1 ? '' : 's'}';
     }
+
     final h = resto.inHours.toString().padLeft(2, '0');
     final m = (resto.inMinutes % 60).toString().padLeft(2, '0');
+
     return '$h h $m min';
   }
 
-  Subasta copyWith({double? ofertaActual, int? ofertas}) => Subasta(
-        id: id,
-        titulo: titulo,
-        descripcion: descripcion,
-        imagen: imagen,
-        ofertaActual: ofertaActual ?? this.ofertaActual,
-        ofertaInicial: ofertaInicial,
-        ofertas: ofertas ?? this.ofertas,
-        fechaCierre: fechaCierre,
-        vendedorId: vendedorId,
-        categoria: categoria,
-      );
+  Subasta copyWith({
+    String? titulo,
+    String? descripcion,
+    String? imagen,
+    double? ofertaActual,
+    double? ofertaInicial,
+    int? ofertas,
+    DateTime? fechaCierre,
+    String? vendedorId,
+    String? categoria,
+  }) {
+    return Subasta(
+      id: id,
+      titulo: titulo ?? this.titulo,
+      descripcion: descripcion ?? this.descripcion,
+      imagen: imagen ?? this.imagen,
+      ofertaActual: ofertaActual ?? this.ofertaActual,
+      ofertaInicial: ofertaInicial ?? this.ofertaInicial,
+      ofertas: ofertas ?? this.ofertas,
+      fechaCierre: fechaCierre ?? this.fechaCierre,
+      vendedorId: vendedorId ?? this.vendedorId,
+      categoria: categoria ?? this.categoria,
+    );
+  }
 }

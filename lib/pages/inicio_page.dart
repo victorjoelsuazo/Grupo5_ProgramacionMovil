@@ -1,56 +1,319 @@
+
 import 'package:flutter/material.dart';
+
 import '../models/subasta.dart';
-import '../services/datos_prueba.dart';
+import '../services/subasta_service.dart';
 import '../widgets/subasta_card.dart';
 
 class InicioPage extends StatefulWidget {
   final ValueChanged<Subasta> onAbrir;
   final Set<String> seguidas;
   final ValueChanged<Subasta> onToggleSeguir;
-  const InicioPage({super.key, required this.onAbrir, required this.seguidas,
-    required this.onToggleSeguir});
-  @override State<InicioPage> createState() => _InicioPageState();
+  final int refreshToken;
+
+  const InicioPage({
+    super.key,
+    required this.onAbrir,
+    required this.seguidas,
+    required this.onToggleSeguir,
+    this.refreshToken = 0,
+  });
+
+  @override
+  State<InicioPage> createState() => _InicioPageState();
 }
+
 class _InicioPageState extends State<InicioPage> {
-  String _busqueda = ''; String _categoria = 'Todas'; String _orden = 'Recomendadas';
-  @override Widget build(BuildContext context) {
-    final categorias = ['Todas','Tecnología','Deportes','Accesorios','Libros','Música','Hogar'];
-    var lista = DatosPrueba.subastas.where((s) =>
-      (s.titulo.toLowerCase().contains(_busqueda) || s.categoria.toLowerCase().contains(_busqueda)) &&
-      (_categoria == 'Todas' || s.categoria == _categoria)).toList();
-    if (_orden == 'Menor oferta') lista.sort((a,b) => a.ofertaActual.compareTo(b.ofertaActual));
-    if (_orden == 'Mayor oferta') lista.sort((a,b) => b.ofertaActual.compareTo(a.ofertaActual));
-    return Scaffold(body: CustomScrollView(slivers: [
-      SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(18,18,18,8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('¡Qué bueno tenerte aquí! ❤️', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 7),
-          Text('Encuentra algo especial', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 5),
-          const Text('Cada oferta puede convertirse en una gran ayuda. Gracias por ser parte de esta causa.'),
-          const SizedBox(height: 18),
-          TextField(onChanged: (v) => setState(() => _busqueda = v.toLowerCase()),
-            decoration: const InputDecoration(hintText: '¿Qué te gustaría encontrar?', prefixIcon: Icon(Icons.search), suffixIcon: Icon(Icons.tune))),
-          const SizedBox(height: 13),
-          SizedBox(height: 38, child: ListView.separated(scrollDirection: Axis.horizontal,
-            itemCount: categorias.length, separatorBuilder: (_,__) => const SizedBox(width: 8),
-            itemBuilder: (context,i) => ChoiceChip(label: Text(categorias[i]), selected: _categoria == categorias[i],
-              onSelected: (_) => setState(() => _categoria = categorias[i])))),
-          const SizedBox(height: 12),
-          Row(children: [Text('${lista.length} artículos disponibles', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)), const Spacer(),
-            DropdownButton<String>(value: _orden, underline: const SizedBox(),
-              items: ['Recomendadas','Menor oferta','Mayor oferta'].map((e) => DropdownMenuItem(value:e,child:Text(e,style:const TextStyle(fontSize:12)))).toList(),
-              onChanged: (v) => setState(() => _orden = v!))]),
-        ]))),
-      if (lista.isEmpty) const SliverFillRemaining(hasScrollBody:false, child: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No encontramos lo que buscas. ¡Siempre hay algo especial por descubrir! ❤️', textAlign: TextAlign.center))))
-      else SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(14,4,14,24),
-        child: LayoutBuilder(builder: (context,constraints) {
-          final width = constraints.maxWidth; final count = width >= 1000 ? 4 : width >= 650 ? 3 : width >= 380 ? 2 : 1;
-          return GridView.builder(shrinkWrap:true, physics:const NeverScrollableScrollPhysics(), itemCount:lista.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:count,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:count==1?0.94:0.62),
-            itemBuilder:(context,i) { final item=lista[i]; return SubastaCard(subasta:item,onTap:()=>widget.onAbrir(item),
-              siguiendo:widget.seguidas.contains(item.id),onToggleSeguir:()=>widget.onToggleSeguir(item)); });
-        }))),
-    ]));
+  late Future<List<Subasta>> _subastasFuture;
+
+  final TextEditingController _busquedaController =
+      TextEditingController();
+
+  String _busqueda = '';
+  String _categoriaSeleccionada = 'Todas';
+  String _orden = 'Mayor oferta';
+
+  final List<String> _categorias = [
+    'Todas',
+    'Tecnología',
+    'Deportes',
+    'Accesorios',
+    'Libros',
+    'Música',
+    'Hogar',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarSubastas();
+  }
+
+  @override
+  void didUpdateWidget(covariant InicioPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.refreshToken != widget.refreshToken) {
+      _cargarSubastas();
+    }
+  }
+
+  void _cargarSubastas() {
+    setState(() {
+      _subastasFuture = SubastaService().obtenerSubastas();
+    });
+  }
+
+  @override
+  void dispose() {
+    _busquedaController.dispose();
+    super.dispose();
+  }
+
+  List<Subasta> _filtrarSubastas(List<Subasta> subastas) {
+    final resultado = subastas.where((subasta) {
+      final coincideBusqueda =
+          subasta.titulo.toLowerCase().contains(_busqueda) ||
+          subasta.categoria.toLowerCase().contains(_busqueda);
+
+      final coincideCategoria =
+          _categoriaSeleccionada == 'Todas' ||
+          subasta.categoria == _categoriaSeleccionada;
+
+      return coincideBusqueda && coincideCategoria;
+    }).toList();
+
+    if (_orden == 'Mayor oferta') {
+      resultado.sort(
+        (a, b) => b.ofertaActual.compareTo(a.ofertaActual),
+      );
+    } else if (_orden == 'Menor oferta') {
+      resultado.sort(
+        (a, b) => a.ofertaActual.compareTo(b.ofertaActual),
+      );
+    }
+
+    return resultado;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: TextField(
+              controller: _busquedaController,
+              onChanged: (valor) {
+                setState(() {
+                  _busqueda = valor.trim().toLowerCase();
+                });
+              },
+              decoration: InputDecoration(
+                hintText: 'Buscar subastas...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _busqueda.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _busquedaController.clear();
+                          setState(() => _busqueda = '');
+                        },
+                      )
+                    : null,
+              ),
+            ),
+          ),
+
+          SizedBox(
+            height: 50,
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              scrollDirection: Axis.horizontal,
+              itemCount: _categorias.length,
+              itemBuilder: (context, index) {
+                final categoria = _categorias[index];
+
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ChoiceChip(
+                    label: Text(categoria),
+                    selected: _categoriaSeleccionada == categoria,
+                    onSelected: (_) {
+                      setState(() {
+                        _categoriaSeleccionada = categoria;
+                      });
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Subastas disponibles',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                DropdownButton<String>(
+                  value: _orden,
+                  underline: const SizedBox(),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'Mayor oferta',
+                      child: Text('Mayor oferta'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'Menor oferta',
+                      child: Text('Menor oferta'),
+                    ),
+                  ],
+                  onChanged: (valor) {
+                    if (valor != null) {
+                      setState(() => _orden = valor);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: FutureBuilder<List<Subasta>>(
+              future: _subastasFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 12),
+                        Text('Cargando subastas...'),
+                      ],
+                    ),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.error_outline,
+                            size: 48,
+                            color: Colors.red,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'No pudimos cargar las subastas.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: _cargarSubastas,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                final subastas = snapshot.data ?? [];
+                final filtradas = _filtrarSubastas(subastas);
+
+                if (filtradas.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.search_off,
+                            size: 52,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'No encontramos subastas.',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Probá con otra búsqueda o categoría.',
+                            textAlign: TextAlign.center,
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              _busquedaController.clear();
+                              setState(() {
+                                _busqueda = '';
+                                _categoriaSeleccionada = 'Todas';
+                              });
+                            },
+                            child: const Text('Limpiar filtros'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    _cargarSubastas();
+                    await _subastasFuture;
+                  },
+                  child: GridView.builder(
+                    padding: const EdgeInsets.all(12),
+                    physics:
+                        const AlwaysScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 350,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.72,
+                    ),
+                    itemCount: filtradas.length,
+                    itemBuilder: (context, index) {
+                      final subasta = filtradas[index];
+
+                      return SubastaCard(
+                        subasta: subasta,
+                        onTap: () => widget.onAbrir(subasta),
+                        siguiendo:
+                            widget.seguidas.contains(subasta.id),
+                        onToggleSeguir: () =>
+                            widget.onToggleSeguir(subasta),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
