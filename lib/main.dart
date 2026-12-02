@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+
 import 'models/subasta.dart';
 import 'pages/detalle_page.dart';
 import 'pages/inicio_page.dart';
@@ -6,19 +8,322 @@ import 'pages/listas_page.dart';
 import 'pages/login_page.dart';
 import 'pages/publicar_page.dart';
 
-void main()=>runApp(const SubastaSolidariaApp());
+void main() => runApp(const SubastaSolidariaApp());
 
 class SubastaSolidariaApp extends StatelessWidget {
- const SubastaSolidariaApp({super.key});
- static const Color vino=Color(0xFF8F1738);
- @override Widget build(BuildContext context){final scheme=ColorScheme.fromSeed(seedColor:vino,brightness:Brightness.light);return MaterialApp(title:'Subasta Solidaria',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,colorScheme:scheme,scaffoldBackgroundColor:const Color(0xFFFAF8F7),appBarTheme:const AppBarTheme(centerTitle:false),cardTheme:CardThemeData(elevation:1,color:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))),inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:Colors.white,border:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:BorderSide.none),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:Color(0xFFE7DFDC))),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(14),borderSide:const BorderSide(color:vino,width:1.5))),elevatedButtonTheme:ElevatedButtonThemeData(style:ElevatedButton.styleFrom(backgroundColor:vino,foregroundColor:Colors.white,minimumSize:const Size.fromHeight(50),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))),outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(foregroundColor:vino,minimumSize:const Size.fromHeight(48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))),chipTheme:ChipThemeData(shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)))),home:const AccesoApp());}
+  const SubastaSolidariaApp({super.key});
+
+  static const Color vino = Color(0xFF8F1738);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: vino,
+      brightness: Brightness.light,
+    );
+
+    return MaterialApp(
+      title: 'Subasta Solidaria',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: scheme,
+        scaffoldBackgroundColor: const Color(0xFFFAF8F7),
+        appBarTheme: const AppBarTheme(centerTitle: false),
+        cardTheme: CardThemeData(
+          elevation: 1,
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: Color(0xFFE7DFDC),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(
+              color: vino,
+              width: 1.5,
+            ),
+          ),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: vino,
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: vino,
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      ),
+      home: const AccesoApp(),
+    );
+  }
 }
 
-class AccesoApp extends StatefulWidget {const AccesoApp({super.key});@override State<AccesoApp> createState()=>_AccesoAppState();}
-class _AccesoAppState extends State<AccesoApp>{bool _autenticado=false;@override Widget build(BuildContext context)=>_autenticado?AplicacionPrincipal(onSalir:()=>setState(()=>_autenticado=false)):LoginPage(onEntrar:()=>setState(()=>_autenticado=true));}
+class AccesoApp extends StatefulWidget {
+  const AccesoApp({super.key});
 
-class AplicacionPrincipal extends StatefulWidget {final VoidCallback onSalir;const AplicacionPrincipal({super.key,required this.onSalir});@override State<AplicacionPrincipal> createState()=>_AplicacionPrincipalState();}
-class _AplicacionPrincipalState extends State<AplicacionPrincipal>{int _indice=0;Subasta? _seleccionada; final Set<String> _seguidas={'1','3','5'};
-void _abrir(Subasta s)=>setState(()=>_seleccionada=s);
-void _toggleSeguir(Subasta s){setState((){if(_seguidas.contains(s.id)){_seguidas.remove(s.id);}else{_seguidas.add(s.id);}});}
-@override Widget build(BuildContext context){if(_seleccionada!=null)return DetallePage(subasta:_seleccionada!,onVolver:()=>setState(()=>_seleccionada=null),siguiendo:_seguidas.contains(_seleccionada!.id),onToggleSeguir:()=>_toggleSeguir(_seleccionada!));final pages=[InicioPage(onAbrir:_abrir,seguidas:_seguidas,onToggleSeguir:_toggleSeguir),const PublicarPage(),ListaSubastasPage(historial:false,onAbrir:_abrir,seguidas:_seguidas,onToggleSeguir:_toggleSeguir),ListaSubastasPage(historial:true,onAbrir:_abrir,seguidas:_seguidas,onToggleSeguir:_toggleSeguir)];final titles=['Inicio','Publicar','Siguiendo','Historial'];return LayoutBuilder(builder:(context,c){final wide=c.maxWidth>=700;return Scaffold(appBar:AppBar(title:Text(titles[_indice]),actions:[IconButton(tooltip:'Cerrar sesión',onPressed:widget.onSalir,icon:const Icon(Icons.logout))]),body:Row(children:[if(wide)NavigationRail(selectedIndex:_indice,onDestinationSelected:(v)=>setState(()=>_indice=v),labelType:NavigationRailLabelType.all,destinations:const [NavigationRailDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:Text('Inicio')),NavigationRailDestination(icon:Icon(Icons.add_box_outlined),selectedIcon:Icon(Icons.add_box),label:Text('Publicar')),NavigationRailDestination(icon:Icon(Icons.favorite_outline),selectedIcon:Icon(Icons.favorite),label:Text('Siguiendo')),NavigationRailDestination(icon:Icon(Icons.history),label:Text('Historial'))]),if(wide)const VerticalDivider(width:1),Expanded(child:IndexedStack(index:_indice,children:pages))]),bottomNavigationBar:wide?null:NavigationBar(selectedIndex:_indice,onDestinationSelected:(v)=>setState(()=>_indice=v),destinations:const [NavigationDestination(icon:Icon(Icons.home_outlined),selectedIcon:Icon(Icons.home),label:'Inicio'),NavigationDestination(icon:Icon(Icons.add_box_outlined),label:'Publicar'),NavigationDestination(icon:Icon(Icons.favorite_outline),label:'Siguiendo'),NavigationDestination(icon:Icon(Icons.history),label:'Historial')]),);});}}
+  @override
+  State<AccesoApp> createState() => _AccesoAppState();
+}
+
+class _AccesoAppState extends State<AccesoApp> {
+  bool _autenticado = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return _autenticado
+        ? AplicacionPrincipal(
+            onSalir: () {
+              setState(() {
+                _autenticado = false;
+              });
+            },
+          )
+        : LoginPage(
+            onEntrar: () {
+              setState(() {
+                _autenticado = true;
+              });
+            },
+          );
+  }
+}
+
+class AplicacionPrincipal extends StatefulWidget {
+  final VoidCallback onSalir;
+
+  const AplicacionPrincipal({
+    super.key,
+    required this.onSalir,
+  });
+
+  @override
+  State<AplicacionPrincipal> createState() =>
+      _AplicacionPrincipalState();
+}
+
+class _AplicacionPrincipalState
+    extends State<AplicacionPrincipal> {
+  static const String _usuarioId = 'u_demo';
+
+  int _indice = 0;
+  int _versionCatalogo = 0;
+
+  Subasta? _seleccionada;
+  Subasta? _subastaEnEdicion;
+
+  final Set<String> _seguidas = {'1', '3', '5'};
+
+  void _abrir(Subasta subasta) {
+    setState(() {
+      _seleccionada = subasta;
+    });
+  }
+
+  void _toggleSeguir(Subasta subasta) {
+    setState(() {
+      if (_seguidas.contains(subasta.id)) {
+        _seguidas.remove(subasta.id);
+      } else {
+        _seguidas.add(subasta.id);
+      }
+    });
+  }
+  void _editarSubasta(Subasta subasta) {
+    if (subasta.vendedorId != _usuarioId) {
+      return;
+    }
+
+    setState(() {
+      _subastaEnEdicion = subasta;
+      _indice = 1;
+    });
+  }
+
+  void _alGuardarPublicacion() {
+    setState(() {
+      _versionCatalogo++;
+      _subastaEnEdicion = null;
+      _indice = 2;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_seleccionada != null) {
+      return DetallePage(
+        subasta: _seleccionada!,
+        onVolver: () {
+          setState(() {
+            _seleccionada = null;
+          });
+        },
+        siguiendo: _seguidas.contains(_seleccionada!.id),
+        onToggleSeguir: () {
+          _toggleSeguir(_seleccionada!);
+        },
+      );
+    }
+
+    final pages = [
+      InicioPage(
+        onAbrir: _abrir,
+        seguidas: _seguidas,
+        onToggleSeguir: _toggleSeguir,
+        refreshToken: _versionCatalogo,
+      ),
+
+      PublicarPage(
+        key: ValueKey(_subastaEnEdicion?.id ?? 'nueva'),
+        usuarioId: _usuarioId,
+        subasta: _subastaEnEdicion,
+        onGuardado: _alGuardarPublicacion,
+      ),
+
+      ListaSubastasPage(
+        historial: false,
+        onAbrir: _abrir,
+        seguidas: _seguidas,
+        onToggleSeguir: _toggleSeguir,
+        usuarioId: _usuarioId,
+        onEditar: _editarSubasta,
+        refreshToken: _versionCatalogo,
+      ),
+
+      ListaSubastasPage(
+        historial: true,
+        onAbrir: _abrir,
+        seguidas: _seguidas,
+        onToggleSeguir: _toggleSeguir,
+        usuarioId: _usuarioId,
+        refreshToken: _versionCatalogo,
+      ),
+    ];
+
+    final titles = [
+      'Inicio',
+      _subastaEnEdicion == null ? 'Publicar' : 'Editar publicación',
+      'Siguiendo',
+      'Historial',
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 700;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(titles[_indice]),
+            actions: [
+              IconButton(
+                tooltip: 'Cerrar sesión',
+                onPressed: widget.onSalir,
+                icon: const Icon(Icons.logout),
+              ),
+            ],
+          ),
+          body: Row(
+            children: [
+              if (wide)
+                NavigationRail(
+                  selectedIndex: _indice,
+                  onDestinationSelected: (value) {
+                    setState(() {
+                      _indice = value;
+                    });
+                  },
+                  labelType: NavigationRailLabelType.all,
+                  destinations: const [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: Text('Inicio'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.add_box_outlined),
+                      selectedIcon: Icon(Icons.add_box),
+                      label: Text('Publicar'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.favorite_outline),
+                      selectedIcon: Icon(Icons.favorite),
+                      label: Text('Siguiendo'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.history),
+                      label: Text('Historial'),
+                    ),
+                  ],
+                ),
+              if (wide) const VerticalDivider(width: 1),
+              Expanded(
+                child: IndexedStack(
+                  index: _indice,
+                  children: pages,
+                ),
+              ),
+            ],
+          ),
+          bottomNavigationBar: wide
+              ? null
+              : NavigationBar(
+                  selectedIndex: _indice,
+                  onDestinationSelected: (value) {
+                    setState(() {
+                      _indice = value;
+                    });
+                  },
+                  destinations: const [
+                    NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home),
+                      label: 'Inicio',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.add_box_outlined),
+                      label: 'Publicar',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.favorite_outline),
+                      label: 'Siguiendo',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.history),
+                      label: 'Historial',
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}
