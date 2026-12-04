@@ -144,61 +144,64 @@ class _DetallePageState extends State<DetallePage> {
     );
   }
 
-  Widget _contenido(Subasta s) {
+    Widget _contenido(Subasta s) {
     final tema = Theme.of(context);
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 900),
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Image.asset(s.imagen, fit: BoxFit.cover),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.asset(s.imagen, fit: BoxFit.cover),
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              s.titulo,
-              style: tema.textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(s.descripcion),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: widget.onToggleSeguir,
-              icon: Icon(
-                widget.siguiendo ? Icons.favorite : Icons.favorite_border,
+              const SizedBox(height: 20),
+              Text(
+                s.titulo,
+                style: tema.textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
-              label: Text(
-                widget.siguiendo
-                    ? 'Estás siguiendo esta subasta'
-                    : 'Seguir esta subasta ❤️',
+              const SizedBox(height: 8),
+              Text(s.descripcion),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: widget.onToggleSeguir,
+                icon: Icon(
+                  widget.siguiendo ? Icons.favorite : Icons.favorite_border,
+                ),
+                label: Text(
+                  widget.siguiendo
+                      ? 'Estás siguiendo esta subasta'
+                      : 'Seguir esta subasta ❤️',
+                ),
               ),
-            ),
-            const SizedBox(height: 22),
-            StreamBuilder<Duration>(
-              stream: _tiempoStream,
-              initialData: _restoInicial(s.fechaCierre),
-              builder: (context, snapTiempo) {
-                final resto = snapTiempo.data ?? Duration.zero;
-                final cerrada = resto == Duration.zero;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _tarjetaOferta(s, resto),
-                    const SizedBox(height: 18),
-                    if (cerrada) _resultado(s) else _formulario(s),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 22),
-            _listaOfertas(),
-          ],
+              const SizedBox(height: 22),
+              StreamBuilder<Duration>(
+                stream: _tiempoStream,
+                initialData: _restoInicial(s.fechaCierre),
+                builder: (context, snapTiempo) {
+                  final resto = snapTiempo.data ?? Duration.zero;
+                  final cerrada = resto == Duration.zero;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _tarjetaOferta(s, resto),
+                      const SizedBox(height: 18),
+                      if (cerrada) _resultado(s) else _formulario(s),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 22),
+              _listaOfertas(),
+            ],
+          ),
         ),
       ),
     );
