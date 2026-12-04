@@ -182,6 +182,7 @@ class _AplicacionPrincipalState
     if (_seleccionada != null) {
       return DetallePage(
         subasta: _seleccionada!,
+        usuarioId: _usuarioId,
         onVolver: () {
           setState(() {
             _seleccionada = null;

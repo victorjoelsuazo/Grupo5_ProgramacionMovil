@@ -278,33 +278,40 @@ class _InicioPageState extends State<InicioPage> {
                   );
                 }
 
-                return RefreshIndicator(
+                                return RefreshIndicator(
                   onRefresh: () async {
                     _cargarSubastas();
                     await _subastasFuture;
                   },
-                  child: GridView.builder(
-                    padding: const EdgeInsets.all(12),
-                    physics:
-                        const AlwaysScrollableScrollPhysics(),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 350,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.72,
-                    ),
-                    itemCount: filtradas.length,
-                    itemBuilder: (context, index) {
-                      final subasta = filtradas[index];
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final usable = constraints.maxWidth - 24;
+                      final columnas = usable <= 0 ? 1 : (usable / 362).ceil();
+                      final anchoColumna =
+                          (usable - 12 * (columnas - 1)) / columnas;
 
-                      return SubastaCard(
-                        subasta: subasta,
-                        onTap: () => widget.onAbrir(subasta),
-                        siguiendo:
-                            widget.seguidas.contains(subasta.id),
-                        onToggleSeguir: () =>
-                            widget.onToggleSeguir(subasta),
+                      return GridView.builder(
+                        padding: const EdgeInsets.all(12),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columnas,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent:
+                              SubastaCard.altoPara(context, anchoColumna),
+                        ),
+                        itemCount: filtradas.length,
+                        itemBuilder: (context, index) {
+                          final subasta = filtradas[index];
+
+                          return SubastaCard(
+                            subasta: subasta,
+                            onTap: () => widget.onAbrir(subasta),
+                            siguiendo: widget.seguidas.contains(subasta.id),
+                            onToggleSeguir: () =>
+                                widget.onToggleSeguir(subasta),
+                          );
+                        },
                       );
                     },
                   ),

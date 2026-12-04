@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/subasta.dart';
 import '../services/subasta_service.dart';
 import '../widgets/subasta_card.dart';
+import '../widgets/ganador_texto.dart';
 
 class ListaSubastasPage extends StatefulWidget {
   final bool historial;
@@ -165,7 +166,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     );
   }
 
-  Widget _construirGrid(
+    Widget _construirGrid(
     List<Subasta> lista,
     double ancho, {
     bool sonPropias = false,
@@ -177,6 +178,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
             : ancho >= 390
                 ? 2
                 : 1;
+    final anchoColumna = (ancho - 28 - 12 * (count - 1)) / count;
 
     return GridView.builder(
       shrinkWrap: true,
@@ -190,9 +192,9 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
         crossAxisCount: count,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        childAspectRatio: sonPropias
-            ? (ancho < 390 ? 1.0 : 0.60)
-            : (ancho < 390 ? 1.2 : 0.66),
+        // En "Mis publicaciones" se suma la fila de Editar y Eliminar.
+        mainAxisExtent: SubastaCard.altoPara(context, anchoColumna) +
+            (sonPropias ? 54 : 0),
       ),
       itemBuilder: (context, index) {
         final item = lista[index];
@@ -208,6 +210,12 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                 onToggleSeguir: () {
                   widget.onToggleSeguir(item);
                 },
+                pie: widget.historial
+                    ? GanadorTexto(
+                        key: ValueKey(item.id),
+                        subastaId: item.id,
+                      )
+                    : null,
               ),
             ),
             if (sonPropias) ...[

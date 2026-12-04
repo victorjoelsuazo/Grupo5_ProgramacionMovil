@@ -7,10 +7,18 @@ class SubastaCard extends StatelessWidget {
   final bool mostrarTiempo;
   final bool siguiendo;
   final VoidCallback onToggleSeguir;
+  final Widget? pie;
 
   const SubastaCard({super.key, required this.subasta, required this.onTap,
     this.mostrarTiempo = true, this.siguiendo = false,
-    required this.onToggleSeguir});
+    required this.onToggleSeguir, this.pie});
+
+  // Alto que necesita la tarjeta dentro de una grilla: la imagen (relación 1.55)
+  // más el bloque de texto, que crece si el usuario agranda la letra.
+  static double altoPara(BuildContext context, double anchoColumna) {
+    final escala = MediaQuery.textScalerOf(context).scale(1);
+    return anchoColumna / 1.55 + 222 * escala;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +64,7 @@ class SubastaCard extends StatelessWidget {
               if (mostrarTiempo) Flexible(child: Text(subasta.tiempoRestante,
                 overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall))]),
             const SizedBox(height: 8),
-            SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            pie ?? SizedBox(width: double.infinity, child: OutlinedButton.icon(
               onPressed: onToggleSeguir,
               icon: Icon(siguiendo ? Icons.favorite : Icons.favorite_border, size: 18),
               label: Text(siguiendo ? 'Siguiendo' : 'Seguir esta subasta'),
