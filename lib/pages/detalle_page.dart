@@ -69,9 +69,9 @@ class _DetallePageState extends State<DetallePage> {
 
   String? _validarMonto(String? valor, double actual) {
     final monto = double.tryParse((valor ?? '').trim());
-    if (monto == null) return 'Ingresa un monto válido';
+    if (monto == null) return 'Ingresá un monto válido';
     if (monto <= actual) {
-      return 'La oferta debe superar L ${actual.toStringAsFixed(0)}';
+      return 'Tu aporte debe ser mayor a L ${actual.toStringAsFixed(0)}';
     }
     return null;
   }
@@ -90,13 +90,15 @@ class _DetallePageState extends State<DetallePage> {
       );
       if (!mounted) return;
       _montoCtrl.clear();
-      _mensaje('Oferta registrada.');
+      _mensaje('¡Tu oferta ya está participando! Gracias por apoyar ❤️');
     } on OfertaInvalidaException catch (e) {
       if (!mounted) return;
       _mensaje(e.mensaje, error: true);
     } catch (_) {
       if (!mounted) return;
-      _mensaje('No se pudo enviar la oferta. Intenta de nuevo.', error: true);
+      _mensaje(
+          'No pudimos registrar tu oferta. Intentá de nuevo en un momento.',
+          error: true);
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
@@ -111,7 +113,7 @@ class _DetallePageState extends State<DetallePage> {
         final subasta = snapshot.data;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Detalle de subasta'),
+            title: const Text('Conocé esta donación'),
             leading: IconButton(
               onPressed: widget.onVolver,
               icon: const Icon(Icons.arrow_back),
@@ -132,11 +134,11 @@ class _DetallePageState extends State<DetallePage> {
           children: [
             const Icon(Icons.search_off, size: 48),
             const SizedBox(height: 12),
-            const Text('Esta subasta ya no está disponible.'),
+            const Text('Esta donación ya no está disponible.'),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: widget.onVolver,
-              child: const Text('Volver'),
+              child: const Text('Volver a las donaciones'),
             ),
           ],
         ),
@@ -144,7 +146,7 @@ class _DetallePageState extends State<DetallePage> {
     );
   }
 
-    Widget _contenido(Subasta s) {
+  Widget _contenido(Subasta s) {
     final tema = Theme.of(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -177,8 +179,8 @@ class _DetallePageState extends State<DetallePage> {
                 ),
                 label: Text(
                   widget.siguiendo
-                      ? 'Estás siguiendo esta subasta'
-                      : 'Seguir esta subasta ❤️',
+                      ? 'Esta donación te interesa ❤️'
+                      : 'Quiero apoyar esta donación ❤️',
                 ),
               ),
               const SizedBox(height: 22),
@@ -215,7 +217,7 @@ class _DetallePageState extends State<DetallePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('OFERTA ACTUAL'),
+            const Text('APORTE ACTUAL'),
             Text(
               'L ${s.ofertaActual.toStringAsFixed(0)}',
               style: tema.textTheme.headlineLarge?.copyWith(
@@ -230,7 +232,7 @@ class _DetallePageState extends State<DetallePage> {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    '${s.ofertas} ofertas registradas',
+                    '${s.ofertas} personas ya participaron',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -250,7 +252,7 @@ class _DetallePageState extends State<DetallePage> {
       child: Column(
         children: [
           AppTextField(
-            label: 'Tu oferta en lempiras',
+            label: 'Tu aporte en lempiras',
             icon: Icons.payments_outlined,
             controller: _montoCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: false),
@@ -258,7 +260,7 @@ class _DetallePageState extends State<DetallePage> {
           ),
           const SizedBox(height: 12),
           AppButton(
-            texto: _enviando ? 'Enviando...' : 'Enviar oferta',
+            texto: _enviando ? 'Registrando...' : '¡Quiero apoyar!',
             icono: Icons.gavel,
             onPressed: _enviando ? null : () => _ofertar(s),
           ),
@@ -279,16 +281,19 @@ class _DetallePageState extends State<DetallePage> {
           builder: (context, snapshot) {
             final String texto;
             if (snapshot.connectionState != ConnectionState.done) {
-              texto = 'Calculando ganador...';
+              texto = 'Estamos preparando el resultado...';
             } else if (snapshot.hasError) {
-              texto = 'No se pudo obtener el ganador.';
+              texto =
+                  'No pudimos obtener el resultado. Intentá de nuevo más tarde.';
             } else if (snapshot.data == null) {
-              texto = 'Finalizó sin ofertas.';
+              texto =
+                  'Esta donación terminó sin ofertas. ¡Gracias por llegar hasta aquí!';
             } else {
               final g = snapshot.data!;
               final nombre =
                   g.usuarioId == widget.usuarioId ? 'Tú' : g.nombreUsuario;
-              texto = 'Ganador: $nombre con L ${g.monto.toStringAsFixed(0)}';
+              texto =
+                  '¡Gracias, $nombre! Tu aporte fue de L ${g.monto.toStringAsFixed(0)}.';
             }
 
             return Row(
@@ -300,7 +305,7 @@ class _DetallePageState extends State<DetallePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'Subasta finalizada',
+                        '¡Esta historia llegó a su cierre!',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text(texto),
@@ -321,7 +326,7 @@ class _DetallePageState extends State<DetallePage> {
       stream: _ofertasStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Text('No se pudieron cargar las ofertas.');
+          return const Text('No pudimos cargar las participaciones.');
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -332,7 +337,7 @@ class _DetallePageState extends State<DetallePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Historial de ofertas',
+              'Personas que están apoyando',
               style: tema.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -340,7 +345,8 @@ class _DetallePageState extends State<DetallePage> {
             if (ofertas.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
-                child: Text('Todavía no hay ofertas. ¡Sé la primera persona en ofertar!'),
+                child: Text(
+                    'Todavía no hay aportes. ¡Podés ser la primera persona en apoyar! ❤️'),
               )
             else
               for (var i = 0; i < ofertas.length; i++)
