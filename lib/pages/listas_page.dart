@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -27,8 +26,7 @@ class ListaSubastasPage extends StatefulWidget {
   });
 
   @override
-  State<ListaSubastasPage> createState() =>
-      _ListaSubastasPageState();
+  State<ListaSubastasPage> createState() => _ListaSubastasPageState();
 }
 
 class _ListaSubastasPageState extends State<ListaSubastasPage> {
@@ -65,7 +63,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     if (subasta.vendedorId != widget.usuarioId) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No podés eliminar esta publicación.'),
+          content: Text('Esta donación no se puede retirar desde tu cuenta.'),
         ),
       );
       return;
@@ -74,9 +72,9 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminar publicación'),
+        title: const Text('Retirar mi donación'),
         content: Text(
-          '¿Estás seguro de que deseas eliminar "${subasta.titulo}"?',
+          '¿Querés retirar "${subasta.titulo}"? Esta acción no se puede deshacer.',
         ),
         actions: [
           TextButton(
@@ -88,7 +86,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
             style: FilledButton.styleFrom(
               backgroundColor: Colors.red,
             ),
-            child: const Text('Eliminar'),
+            child: const Text('Sí, retirar'),
           ),
         ],
       ),
@@ -105,7 +103,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Publicación eliminada correctamente.'),
+          content: Text('Tu donación fue retirada.'),
         ),
       );
     } catch (e) {
@@ -113,7 +111,8 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No se pudo eliminar la publicación: $e'),
+          content: Text(
+              'No pudimos retirar tu donación. Intentá de nuevo en un momento.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -166,7 +165,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     );
   }
 
-    Widget _construirGrid(
+  Widget _construirGrid(
     List<Subasta> lista,
     double ancho, {
     bool sonPropias = false,
@@ -193,8 +192,8 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
         // En "Mis publicaciones" se suma la fila de Editar y Eliminar.
-        mainAxisExtent: SubastaCard.altoPara(context, anchoColumna) +
-            (sonPropias ? 54 : 0),
+        mainAxisExtent:
+            SubastaCard.altoPara(context, anchoColumna) + (sonPropias ? 54 : 0),
       ),
       itemBuilder: (context, index) {
         final item = lista[index];
@@ -242,7 +241,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                   ),
                   const SizedBox(width: 6),
                   IconButton(
-                    tooltip: 'Eliminar publicación',
+                    tooltip: 'Retirar mi donación',
                     onPressed: () => _eliminarSubasta(item),
                     icon: const Icon(
                       Icons.delete_outline,
@@ -279,7 +278,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                   const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
                   const Text(
-                    'No pudimos cargar las publicaciones.',
+                    'No pudimos cargar tus donaciones. Intentá de nuevo.',
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
@@ -298,7 +297,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
         if (widget.historial) {
           if (lista.isEmpty) {
             return _mensajeVacio(
-              'Aquí encontrarás tus experiencias solidarias.',
+              'Aquí vas a encontrar las historias solidarias en las que participaste.',
               Icons.history,
             );
           }
@@ -310,7 +309,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _encabezado(
-                      'Historial de subastas',
+                      'Historias que ya cerraron',
                       lista.length,
                     ),
                     _construirGrid(
@@ -345,12 +344,12 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _encabezado(
-                    'Mis publicaciones',
+                    'Mis donaciones',
                     propias.length,
                   ),
                   if (propias.isEmpty)
                     _mensajeVacio(
-                      'Todavía no has publicado ninguna subasta.',
+                      'Todavía no compartiste ninguna donación. ¡Siempre hay algo con lo que podés ayudar! ❤️',
                       Icons.add_box_outlined,
                     )
                   else
@@ -361,12 +360,12 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                     ),
                   const Divider(height: 32),
                   _encabezado(
-                    'Subastas que sigues',
+                    'Donaciones que querés apoyar',
                     seguidas.length,
                   ),
                   if (seguidas.isEmpty)
                     _mensajeVacio(
-                      'Todavía no sigues ninguna subasta.',
+                      'Todavía no estás siguiendo ninguna donación. ¡Explorá y encontrá una causa que te inspire! ❤️',
                       Icons.favorite_border,
                     )
                   else

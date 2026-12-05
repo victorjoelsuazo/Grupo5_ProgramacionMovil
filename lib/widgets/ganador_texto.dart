@@ -24,31 +24,38 @@ class _GanadorTextoState extends State<GanadorTexto> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+
     return FutureBuilder<Oferta?>(
       future: _ganador,
       builder: (context, snapshot) {
         final String texto;
+
         if (snapshot.connectionState != ConnectionState.done) {
-          texto = 'Calculando ganador...';
+          texto = 'Estamos preparando el resultado...';
         } else if (snapshot.hasError) {
-          texto = 'No se pudo obtener el ganador';
+          texto = 'No pudimos obtener el resultado.';
         } else if (snapshot.data == null) {
-          texto = 'Sin ofertas';
+          texto = 'Esta donación cerró sin participantes.';
         } else {
-          texto = 'Ganador: ${snapshot.data!.nombreUsuario}';
+          texto = '¡Gracias por apoyar, ${snapshot.data!.nombreUsuario}!';
         }
 
         return Row(
           children: [
-            Icon(Icons.emoji_events, size: 18, color: tema.colorScheme.primary),
+            Icon(
+              Icons.favorite,
+              size: 18,
+              color: tema.colorScheme.primary,
+            ),
             const SizedBox(width: 6),
             Expanded(
               child: Text(
                 texto,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: tema.textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: tema.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],

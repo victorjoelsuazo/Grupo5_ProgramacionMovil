@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -226,10 +225,9 @@ class _PublicarPageState extends State<PublicarPage> {
                   label: '¿Qué artículo quieres compartir?',
                   icon: Icons.inventory_2_outlined,
                   controller: _titulo,
-                  validator: (value) =>
-                      value == null || value.trim().length < 3
-                          ? 'Cuéntanos el nombre del artículo (mínimo 3 caracteres).'
-                          : null,
+                  validator: (value) => value == null || value.trim().length < 3
+                      ? 'Cuéntanos el nombre del artículo (mínimo 3 caracteres).'
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 AppTextField(
@@ -237,10 +235,10 @@ class _PublicarPageState extends State<PublicarPage> {
                   icon: Icons.description_outlined,
                   controller: _descripcion,
                   maxLines: 3,
-                  validator: (value) =>
-                      value == null || value.trim().length < 10
-                          ? 'Agrega un poquito más de información (mínimo 10 caracteres).'
-                          : null,
+                  validator: (value) => value == null ||
+                          value.trim().length < 10
+                      ? 'Agrega un poquito más de información (mínimo 10 caracteres).'
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(

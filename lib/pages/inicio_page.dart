@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -26,12 +25,11 @@ class InicioPage extends StatefulWidget {
 class _InicioPageState extends State<InicioPage> {
   late Future<List<Subasta>> _subastasFuture;
 
-  final TextEditingController _busquedaController =
-      TextEditingController();
+  final TextEditingController _busquedaController = TextEditingController();
 
   String _busqueda = '';
   String _categoriaSeleccionada = 'Todas';
-  String _orden = 'Mayor oferta';
+  String _orden = 'Mayor aporte';
 
   final List<String> _categorias = [
     'Todas',
@@ -74,20 +72,19 @@ class _InicioPageState extends State<InicioPage> {
     final resultado = subastas.where((subasta) {
       final coincideBusqueda =
           subasta.titulo.toLowerCase().contains(_busqueda) ||
-          subasta.categoria.toLowerCase().contains(_busqueda);
+              subasta.categoria.toLowerCase().contains(_busqueda);
 
-      final coincideCategoria =
-          _categoriaSeleccionada == 'Todas' ||
+      final coincideCategoria = _categoriaSeleccionada == 'Todas' ||
           subasta.categoria == _categoriaSeleccionada;
 
       return coincideBusqueda && coincideCategoria;
     }).toList();
 
-    if (_orden == 'Mayor oferta') {
+    if (_orden == 'Mayor aporte') {
       resultado.sort(
         (a, b) => b.ofertaActual.compareTo(a.ofertaActual),
       );
-    } else if (_orden == 'Menor oferta') {
+    } else if (_orden == 'Menor aporte') {
       resultado.sort(
         (a, b) => a.ofertaActual.compareTo(b.ofertaActual),
       );
@@ -112,7 +109,7 @@ class _InicioPageState extends State<InicioPage> {
                 });
               },
               decoration: InputDecoration(
-                hintText: 'Buscar subastas...',
+                hintText: 'Buscá algo que te gustaría apoyar...',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _busqueda.isNotEmpty
                     ? IconButton(
@@ -126,7 +123,6 @@ class _InicioPageState extends State<InicioPage> {
               ),
             ),
           ),
-
           SizedBox(
             height: 50,
             child: ListView.builder(
@@ -151,14 +147,13 @@ class _InicioPageState extends State<InicioPage> {
               },
             ),
           ),
-
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'Subastas disponibles',
+                  'Donaciones para apoyar',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -169,12 +164,12 @@ class _InicioPageState extends State<InicioPage> {
                   underline: const SizedBox(),
                   items: const [
                     DropdownMenuItem(
-                      value: 'Mayor oferta',
-                      child: Text('Mayor oferta'),
+                      value: 'Mayor aporte',
+                      child: Text('Mayor aporte'),
                     ),
                     DropdownMenuItem(
-                      value: 'Menor oferta',
-                      child: Text('Menor oferta'),
+                      value: 'Menor aporte',
+                      child: Text('Menor aporte'),
                     ),
                   ],
                   onChanged: (valor) {
@@ -186,20 +181,19 @@ class _InicioPageState extends State<InicioPage> {
               ],
             ),
           ),
-
           Expanded(
             child: FutureBuilder<List<Subasta>>(
               future: _subastasFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         CircularProgressIndicator(),
                         SizedBox(height: 12),
-                        Text('Cargando subastas...'),
+                        Text(
+                            'Estamos preparando las donaciones para vos... ❤️'),
                       ],
                     ),
                   );
@@ -219,7 +213,7 @@ class _InicioPageState extends State<InicioPage> {
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'No pudimos cargar las subastas.',
+                            'No pudimos cargar las donaciones. Intentá de nuevo.',
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 12),
@@ -251,7 +245,7 @@ class _InicioPageState extends State<InicioPage> {
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'No encontramos subastas.',
+                            'Todavía no encontramos donaciones.',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -259,7 +253,7 @@ class _InicioPageState extends State<InicioPage> {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Probá con otra búsqueda o categoría.',
+                            'Probá con otra búsqueda o categoría. ¡Seguro hay algo para vos!',
                             textAlign: TextAlign.center,
                           ),
                           TextButton(
@@ -270,7 +264,7 @@ class _InicioPageState extends State<InicioPage> {
                                 _categoriaSeleccionada = 'Todas';
                               });
                             },
-                            child: const Text('Limpiar filtros'),
+                            child: const Text('Ver todas las donaciones'),
                           ),
                         ],
                       ),
@@ -278,7 +272,7 @@ class _InicioPageState extends State<InicioPage> {
                   );
                 }
 
-                                return RefreshIndicator(
+                return RefreshIndicator(
                   onRefresh: () async {
                     _cargarSubastas();
                     await _subastasFuture;
