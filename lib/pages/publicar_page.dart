@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -74,7 +75,9 @@ class _PublicarPageState extends State<PublicarPage> {
     if (_esEdicion && widget.subasta!.vendedorId != widget.usuarioId) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No puedes editar una publicación de otro usuario.'),
+          content: Text(
+            'No podés editar una publicación de otra persona.',
+          ),
         ),
       );
       return;
@@ -110,7 +113,9 @@ class _PublicarPageState extends State<PublicarPage> {
           ofertaActual: precio,
           ofertaInicial: precio,
           ofertas: 0,
-          fechaCierre: DateTime.now().add(const Duration(days: 7)),
+          fechaCierre: DateTime.now().add(
+            const Duration(days: 7),
+          ),
           vendedorId: widget.usuarioId,
           categoria: _categoria,
         );
@@ -124,8 +129,8 @@ class _PublicarPageState extends State<PublicarPage> {
         SnackBar(
           content: Text(
             _esEdicion
-                ? '¡Tu publicación se actualizó correctamente!'
-                : '¡Tu publicación se compartió correctamente! ❤️',
+                ? '¡Los cambios de tu publicación se guardaron correctamente!'
+                : '¡Tu donación ya está publicada! Gracias por sumarte ❤️',
           ),
         ),
       );
@@ -149,7 +154,9 @@ class _PublicarPageState extends State<PublicarPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'No pudimos guardar la publicación: ${e.toString()}',
+            _esEdicion
+                ? 'No pudimos actualizar tu publicación. Intentá nuevamente.'
+                : 'No pudimos publicar tu donación. Intentá nuevamente.',
           ),
           backgroundColor: Colors.red,
         ),
@@ -165,6 +172,8 @@ class _PublicarPageState extends State<PublicarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
@@ -176,21 +185,24 @@ class _PublicarPageState extends State<PublicarPage> {
               children: [
                 Text(
                   _esEdicion
-                      ? 'Edita tu publicación'
-                      : '¡Comparte algo especial! ❤️',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      ? 'Actualizá tu publicación'
+                      : '¡Dale una segunda oportunidad a ese artículo! ❤️',
+                  style: tema.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                const SizedBox(height: 6),
+
+                const SizedBox(height: 8),
+
                 Text(
                   _esEdicion
-                      ? 'Actualiza la información de tu artículo.'
-                      : 'Cada artículo que compartes puede convertirse en '
-                          'una oportunidad para alguien más. '
-                          '¡Gracias por ser parte de esta causa!',
+                      ? 'Actualizá los detalles de tu artículo para que las personas interesadas tengan información clara.'
+                      : 'Lo que ya no necesitás puede convertirse en algo especial para otra persona. ¡Gracias por sumarte!',
+                  style: tema.textTheme.bodyMedium,
                 ),
+
                 const SizedBox(height: 20),
+
                 ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: Image.asset(
@@ -199,11 +211,13 @@ class _PublicarPageState extends State<PublicarPage> {
                     fit: BoxFit.cover,
                   ),
                 ),
+
                 const SizedBox(height: 12),
+
                 DropdownButtonFormField<String>(
                   initialValue: _imagen,
                   decoration: const InputDecoration(
-                    labelText: 'Elige una imagen para tu donación',
+                    labelText: 'Agregá una imagen de tu artículo',
                     prefixIcon: Icon(Icons.image_outlined),
                   ),
                   items: _imagenes.entries.map((entry) {
@@ -220,31 +234,45 @@ class _PublicarPageState extends State<PublicarPage> {
                           }
                         },
                 ),
+
                 const SizedBox(height: 14),
+
                 AppTextField(
-                  label: '¿Qué artículo quieres compartir?',
+                  label: '¿Qué artículo estás donando?',
                   icon: Icons.inventory_2_outlined,
                   controller: _titulo,
-                  validator: (value) => value == null || value.trim().length < 3
-                      ? 'Cuéntanos el nombre del artículo (mínimo 3 caracteres).'
-                      : null,
+                  validator: (value) =>
+                      value == null || value.trim().length < 3
+                          ? 'Ingresá el nombre del artículo (mínimo 3 caracteres).'
+                          : null,
                 ),
+
                 const SizedBox(height: 14),
+
                 AppTextField(
-                  label: 'Cuéntanos un poquito más sobre tu artículo',
+                  label: 'Contanos más sobre tu artículo',
                   icon: Icons.description_outlined,
                   controller: _descripcion,
                   maxLines: 3,
-                  validator: (value) => value == null ||
-                          value.trim().length < 10
-                      ? 'Agrega un poquito más de información (mínimo 10 caracteres).'
-                      : null,
+                  validator: (value) =>
+                      value == null || value.trim().length < 10
+                          ? 'La descripción debe tener al menos 10 caracteres.'
+                          : null,
                 ),
+
+                const SizedBox(height: 6),
+
+                Text(
+                  'Compartí sus características, estado y otros detalles importantes.',
+                  style: tema.textTheme.bodySmall,
+                ),
+
                 const SizedBox(height: 14),
+
                 DropdownButtonFormField<String>(
                   initialValue: _categoria,
                   decoration: const InputDecoration(
-                    labelText: '¿En qué categoría lo encontramos?',
+                    labelText: 'Seleccioná una categoría',
                     prefixIcon: Icon(Icons.category_outlined),
                   ),
                   items: const [
@@ -268,9 +296,11 @@ class _PublicarPageState extends State<PublicarPage> {
                           }
                         },
                 ),
+
                 const SizedBox(height: 14),
+
                 AppTextField(
-                  label: '¿Con cuánto te gustaría iniciar la subasta? (L)',
+                  label: '¿Cuál será el monto inicial de la subasta? (L)',
                   icon: Icons.payments_outlined,
                   controller: _precio,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -280,27 +310,31 @@ class _PublicarPageState extends State<PublicarPage> {
                     final amount = double.tryParse(value?.trim() ?? '');
 
                     if (amount == null || amount <= 0) {
-                      return 'Indica un monto inicial mayor que cero para continuar.';
+                      return 'Ingresá un monto inicial válido, mayor que cero.';
                     }
 
                     return null;
                   },
                 ),
+
                 const SizedBox(height: 8),
-                const Text(
-                  'El precio inicial es el punto de partida: las personas '
-                  'podrán realizar ofertas durante la subasta.',
+
+                Text(
+                  'Este será el monto de partida. Las personas interesadas podrán realizar ofertas para llevarse tu artículo.',
+                  style: tema.textTheme.bodySmall,
                 ),
-                const SizedBox(height: 22),
+
+                const SizedBox(height: 24),
+
                 AppButton(
                   texto: _guardando
-                      ? 'Guardando...'
+                      ? 'Publicando tu donación...'
                       : _esEdicion
                           ? 'Guardar cambios'
-                          : 'Compartir mi donación',
+                          : 'Publicar mi donación ❤️',
                   icono: _guardando
                       ? Icons.hourglass_top
-                      : Icons.check_circle_outline,
+                      : Icons.volunteer_activism_outlined,
                   onPressed: _guardando ? null : _guardarSubasta,
                 ),
               ],

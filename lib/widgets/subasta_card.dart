@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../models/subasta.dart';
 
@@ -19,133 +20,242 @@ class SubastaCard extends StatelessWidget {
     this.pie,
   });
 
-  // Alto que necesita la tarjeta dentro de una grilla.
-  static double altoPara(BuildContext context, double anchoColumna) {
-    final escala = MediaQuery.textScalerOf(context).scale(1);
-    return anchoColumna / 1.55 + 222 * escala;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final bool finalizada = subasta.finalizada;
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              InkWell(
-                onTap: onTap,
-                child: AspectRatio(
+      elevation: 2,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Imagen
+            Stack(
+              children: [
+                AspectRatio(
                   aspectRatio: 1.55,
                   child: Image.asset(
                     subasta.imagen,
+                    width: double.infinity,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      child: const Icon(Icons.image_not_supported, size: 42),
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: Colors.grey.shade200,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.image_not_supported_outlined,
+                          size: 42,
+                          color: Colors.grey.shade500,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.95),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: siguiendo
+                          ? 'Dejar de seguir'
+                          : 'Seguir de cerca',
+                      onPressed: onToggleSeguir,
+                      icon: Icon(
+                        siguiendo
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: siguiendo ? Colors.red : Colors.grey.shade700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                right: 9,
-                top: 9,
-                child: Material(
-                  color: Colors.white.withValues(alpha: .95),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    tooltip:
-                        siguiendo ? 'Dejar de apoyar' : 'Apoyar esta donación',
-                    onPressed: onToggleSeguir,
-                    icon: Icon(
-                      siguiendo ? Icons.favorite : Icons.favorite_border,
-                      color: theme.colorScheme.primary,
+                if (finalizada)
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Finalizada',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  subasta.categoria.toUpperCase(),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
+              ],
+            ),
+
+            // Información
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    subasta.categoria,
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                InkWell(
-                  onTap: onTap,
-                  child: Text(
+                  const SizedBox(height: 6),
+
+                  Text(
                     subasta.titulo,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
+                    style: const TextStyle(
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-                const SizedBox(height: 9),
-                Text(
-                  'Aporte actual',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  'L ${subasta.ofertaActual.toStringAsFixed(0)}',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(Icons.favorite, size: 15),
-                    const SizedBox(width: 4),
-                    Text('${subasta.ofertas} personas participando'),
-                    const Spacer(),
-                    if (mostrarTiempo) const Icon(Icons.schedule, size: 15),
-                    if (mostrarTiempo) const SizedBox(width: 4),
-                    if (mostrarTiempo)
-                      Flexible(
-                        child: Text(
-                          subasta.tiempoRestante,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                pie ??
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: onToggleSeguir,
-                        icon: Icon(
-                          siguiendo ? Icons.favorite : Icons.favorite_border,
-                          size: 18,
-                        ),
-                        label: Text(
-                          siguiendo ? 'La estoy apoyando' : 'Quiero apoyar ❤️',
-                        ),
-                      ),
+                  const SizedBox(height: 12),
+
+                  Text(
+                    'Aporte actual',
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 12,
                     ),
-              ],
+                  ),
+                  const SizedBox(height: 3),
+
+                  Text(
+                    'L ${subasta.ofertaActual}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.people_outline,
+                        size: 17,
+                        color: Colors.grey.shade600,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          '${subasta.ofertas} participantes',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade700,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  if (mostrarTiempo) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.access_time,
+                          size: 17,
+                          color: finalizada
+                              ? Colors.grey
+                              : Colors.orange.shade700,
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            subasta.tiempoRestante,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: finalizada
+                                  ? Colors.grey
+                                  : Colors.orange.shade800,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  if (pie != null) ...[
+                    const SizedBox(height: 12),
+                    pie!,
+                  ] else ...[
+                    const SizedBox(height: 14),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final botonesVerticales =
+                            constraints.maxWidth < 300;
+
+                        final botonSeguir = OutlinedButton.icon(
+                          onPressed: onToggleSeguir,
+                          icon: Icon(
+                            siguiendo
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                            size: 17,
+                          ),
+                          label: Text(
+                            siguiendo ? 'Siguiendo' : 'Seguir',
+                          ),
+                        );
+
+                        final botonApoyar = FilledButton(
+                          onPressed: finalizada ? null : onTap,
+                          child: const Text('Quiero apoyar ❤️'),
+                        );
+
+                        if (botonesVerticales) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              botonSeguir,
+                              const SizedBox(height: 8),
+                              botonApoyar,
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          children: [
+                            Expanded(child: botonSeguir),
+                            const SizedBox(width: 8),
+                            Expanded(child: botonApoyar),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

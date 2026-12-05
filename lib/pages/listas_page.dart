@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -26,7 +27,8 @@ class ListaSubastasPage extends StatefulWidget {
   });
 
   @override
-  State<ListaSubastasPage> createState() => _ListaSubastasPageState();
+  State<ListaSubastasPage> createState() =>
+      _ListaSubastasPageState();
 }
 
 class _ListaSubastasPageState extends State<ListaSubastasPage> {
@@ -39,16 +41,21 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
   }
 
   Future<List<Subasta>> _obtenerLista() {
-    return widget.historial
-        ? SubastaService().obtenerHistorial()
-        : SubastaService().obtenerSubastas();
+    if (widget.historial) {
+      return SubastaService().obtenerHistorialUsuario(
+        widget.usuarioId,
+      );
+    }
+
+    return SubastaService().obtenerSubastas();
   }
 
   @override
   void didUpdateWidget(covariant ListaSubastasPage oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.refreshToken != widget.refreshToken) {
+    if (oldWidget.refreshToken != widget.refreshToken ||
+        oldWidget.usuarioId != widget.usuarioId) {
       _actualizarLista();
     }
   }
@@ -63,7 +70,9 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     if (subasta.vendedorId != widget.usuarioId) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Esta donación no se puede retirar desde tu cuenta.'),
+          content: Text(
+            'Esta donación no se puede retirar desde tu cuenta.',
+          ),
         ),
       );
       return;
@@ -74,7 +83,8 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
       builder: (context) => AlertDialog(
         title: const Text('Retirar mi donación'),
         content: Text(
-          '¿Querés retirar "${subasta.titulo}"? Esta acción no se puede deshacer.',
+          '¿Querés retirar "${subasta.titulo}"? '
+          'Esta acción no se puede deshacer.',
         ),
         actions: [
           TextButton(
@@ -106,13 +116,14 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
           content: Text('Tu donación fue retirada.'),
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text(
-              'No pudimos retirar tu donación. Intentá de nuevo en un momento.'),
+            'No pudimos retirar tu donación. Intentá nuevamente.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -149,6 +160,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             icono,
@@ -165,95 +177,270 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     );
   }
 
+  // Tarjetas con altura natural: sin mainAxisExtent ni Expanded.
   Widget _construirGrid(
     List<Subasta> lista,
     double ancho, {
     bool sonPropias = false,
   }) {
-    final count = ancho >= 950
-        ? 4
-        : ancho >= 650
-            ? 3
-            : ancho >= 390
-                ? 2
-                : 1;
-    final anchoColumna = (ancho - 28 - 12 * (count - 1)) / count;
+    const separacion = 12.0;
+    const anchoObjetivo = 300.0;
+    const anchoMaximo = 360.0;
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    final columnas = (ancho / (anchoObjetivo + separacion))
+        .floor()
+        .clamp(1, 4);
+
+    final anchoTarjeta = ((ancho -
+                separacion * (columnas - 1)) /
+            columnas)
+        .clamp(0.0, anchoMaximo);
+
+    return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: 14,
         vertical: 4,
       ),
-      itemCount: lista.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: count,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        // En "Mis publicaciones" se suma la fila de Editar y Eliminar.
-        mainAxisExtent:
-            SubastaCard.altoPara(context, anchoColumna) + (sonPropias ? 54 : 0),
-      ),
-      itemBuilder: (context, index) {
-        final item = lista[index];
+      child: Wrap(
+        spacing: separacion,
+        runSpacing: separacion,
+        alignment: WrapAlignment.start,
+        children: [
+          for (final item in lista)
+            SizedBox(
+              width: anchoTarjeta,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SubastaCard(
+                    subasta: item,
+                    onTap: () => widget.onAbrir(item),
+                    mostrarTiempo: !widget.historial,
+                    siguiendo: widget.seguidas.contains(item.id),
+                    onToggleSeguir: () {
+                      final finalizada = item.finalizada ||
+                          !item.fechaCierre.isAfter(DateTime.now());
 
-        return Column(
-          children: [
-            Expanded(
-              child: SubastaCard(
-                subasta: item,
-                onTap: () => widget.onAbrir(item),
-                mostrarTiempo: !widget.historial,
-                siguiendo: widget.seguidas.contains(item.id),
-                onToggleSeguir: () {
-                  widget.onToggleSeguir(item);
-                },
-                pie: widget.historial
-                    ? GanadorTexto(
-                        key: ValueKey(item.id),
-                        subastaId: item.id,
-                      )
-                    : null,
+                      if (!finalizada) {
+                        widget.onToggleSeguir(item);
+                      }
+                    },
+                    pie: widget.historial
+                        ? GanadorTexto(
+                            key: ValueKey(item.id),
+                            subastaId: item.id,
+                          )
+                        : null,
+                  ),
+
+                  if (sonPropias) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: widget.onEditar == null
+                                ? null
+                                : () => widget.onEditar!(item),
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              size: 17,
+                            ),
+                            label: const Text('Editar'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 40),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton(
+                          tooltip: 'Retirar publicación',
+                          onPressed: () => _eliminarSubasta(item),
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.red,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (sonPropias) ...[
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: widget.onEditar == null
-                          ? null
-                          : () => widget.onEditar!(item),
-                      icon: const Icon(
-                        Icons.edit_outlined,
-                        size: 17,
-                      ),
-                      label: const Text('Editar'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 38),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                        ),
-                      ),
+        ],
+      ),
+    );
+  }
+
+  Widget _construirHistorial(List<Subasta> lista) {
+    if (lista.isEmpty) {
+      return Center(
+        child: _mensajeVacio(
+          'Todavía no participaste en ninguna subasta finalizada. '
+          'Cuando realicés una oferta, encontrarás aquí tu historial.',
+          Icons.history,
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _encabezado(
+                'Mi historial de subastas',
+                lista.length,
+              ),
+              _construirGrid(lista, constraints.maxWidth),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _contadorPestana(String titulo, int cantidad) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            titulo,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 7,
+            vertical: 3,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            '$cantidad',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _contenidoPestana(
+    List<Subasta> lista,
+    String mensaje,
+    IconData icono, {
+    bool propias = false,
+  }) {
+    if (lista.isEmpty) {
+      return Center(
+        child: _mensajeVacio(mensaje, icono),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _encabezado(
+                propias ? 'Mis publicaciones' : 'Donaciones que sigo',
+                lista.length,
+              ),
+              _construirGrid(
+                lista,
+                constraints.maxWidth,
+                sonPropias: propias,
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _construirMiEspacio(List<Subasta> lista) {
+    final propias = lista
+        .where((s) => s.vendedorId == widget.usuarioId)
+        .toList();
+
+    final seguidas = lista
+        .where(
+          (s) =>
+              widget.seguidas.contains(s.id) &&
+              s.vendedorId != widget.usuarioId,
+        )
+        .toList();
+
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: TabBar(
+                indicatorSize: TabBarIndicatorSize.tab,
+                indicator: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                labelColor: Colors.white,
+                unselectedLabelColor:
+                    Theme.of(context).colorScheme.onSurface,
+                tabs: [
+                  Tab(
+                    child: _contadorPestana(
+                      'Mis publicaciones',
+                      propias.length,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    tooltip: 'Retirar mi donación',
-                    onPressed: () => _eliminarSubasta(item),
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      color: Colors.red,
+                  Tab(
+                    child: _contadorPestana(
+                      'Estoy siguiendo',
+                      seguidas.length,
                     ),
                   ),
                 ],
               ),
-            ],
-          ],
-        );
-      },
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _contenidoPestana(
+                  propias,
+                  'Todavía no publicaste ninguna donación.',
+                  Icons.add_box_outlined,
+                  propias: true,
+                ),
+                _contenidoPestana(
+                  seguidas,
+                  'Todavía no seguís ninguna donación.',
+                  Icons.favorite_border,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -278,7 +465,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                   const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
                   const Text(
-                    'No pudimos cargar tus donaciones. Intentá de nuevo.',
+                    'No pudimos cargar las publicaciones.',
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
@@ -295,90 +482,10 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
         final lista = snapshot.data ?? [];
 
         if (widget.historial) {
-          if (lista.isEmpty) {
-            return _mensajeVacio(
-              'Aquí vas a encontrar las historias solidarias en las que participaste.',
-              Icons.history,
-            );
-          }
-
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _encabezado(
-                      'Historias que ya cerraron',
-                      lista.length,
-                    ),
-                    _construirGrid(
-                      lista,
-                      constraints.maxWidth,
-                    ),
-                  ],
-                ),
-              );
-            },
-          );
+          return _construirHistorial(lista);
         }
 
-        final propias = lista
-            .where(
-              (s) => s.vendedorId == widget.usuarioId,
-            )
-            .toList();
-
-        final seguidas = lista
-            .where(
-              (s) =>
-                  widget.seguidas.contains(s.id) &&
-                  s.vendedorId != widget.usuarioId,
-            )
-            .toList();
-
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _encabezado(
-                    'Mis donaciones',
-                    propias.length,
-                  ),
-                  if (propias.isEmpty)
-                    _mensajeVacio(
-                      'Todavía no compartiste ninguna donación. ¡Siempre hay algo con lo que podés ayudar! ❤️',
-                      Icons.add_box_outlined,
-                    )
-                  else
-                    _construirGrid(
-                      propias,
-                      constraints.maxWidth,
-                      sonPropias: true,
-                    ),
-                  const Divider(height: 32),
-                  _encabezado(
-                    'Donaciones que querés apoyar',
-                    seguidas.length,
-                  ),
-                  if (seguidas.isEmpty)
-                    _mensajeVacio(
-                      'Todavía no estás siguiendo ninguna donación. ¡Explorá y encontrá una causa que te inspire! ❤️',
-                      Icons.favorite_border,
-                    )
-                  else
-                    _construirGrid(
-                      seguidas,
-                      constraints.maxWidth,
-                    ),
-                  const SizedBox(height: 20),
-                ],
-              ),
-            );
-          },
-        );
+        return _construirMiEspacio(lista);
       },
     );
   }
