@@ -363,27 +363,51 @@ class _DetallePageState extends State<DetallePage> {
     final hora =
         '${o.fecha.hour.toString().padLeft(2, '0')}:${o.fecha.minute.toString().padLeft(2, '0')}';
 
-    return Card(
-      child: ListTile(
-        leading: CircleAvatar(child: Text(o.nombreUsuario[0])),
-        title: Text(propia ? 'Tú' : o.nombreUsuario),
-        subtitle: Text(hora),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (lider)
-              const Padding(
-                padding: EdgeInsets.only(right: 6),
-                child: Icon(Icons.emoji_events, size: 18),
-              ),
-            Text(
-              'L ${o.monto.toStringAsFixed(0)}',
-              style: tema.textTheme.titleMedium?.copyWith(
-                color: tema.colorScheme.primary,
-                fontWeight: FontWeight.bold,
-              ),
+    // La clave estable permite que Flutter conserve las filas existentes
+    // y anime únicamente las ofertas que se incorporan al stream.
+    final claveOferta =
+        '${o.usuarioId}_${o.fecha.microsecondsSinceEpoch}_${o.monto}';
+
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(claveOferta),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      builder: (context, progreso, child) {
+        return Opacity(
+          opacity: progreso,
+          child: Transform.translate(
+            offset: Offset(0, 18 * (1 - progreso)),
+            child: Transform.scale(
+              scale: 0.97 + (0.03 * progreso),
+              alignment: Alignment.topCenter,
+              child: child,
             ),
-          ],
+          ),
+        );
+      },
+      child: Card(
+        child: ListTile(
+          leading: CircleAvatar(child: Text(o.nombreUsuario[0])),
+          title: Text(propia ? 'Tú' : o.nombreUsuario),
+          subtitle: Text(hora),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (lider)
+                const Padding(
+                  padding: EdgeInsets.only(right: 6),
+                  child: Icon(Icons.emoji_events, size: 18),
+                ),
+              Text(
+                'L ${o.monto.toStringAsFixed(0)}',
+                style: tema.textTheme.titleMedium?.copyWith(
+                  color: tema.colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
