@@ -1,64 +1,91 @@
+
 import 'package:flutter/material.dart';
 
 import '../models/oferta.dart';
 import '../services/subasta_service.dart';
 
-class GanadorTexto extends StatefulWidget {
+class GanadorTexto extends StatelessWidget {
   final String subastaId;
 
-  const GanadorTexto({super.key, required this.subastaId});
+  const GanadorTexto({
+    super.key,
+    required this.subastaId,
+  });
 
-  @override
-  State<GanadorTexto> createState() => _GanadorTextoState();
-}
+  String _protegerNombre(String nombre) {
+    return nombre.trim().split(RegExp(r'\s+')).map((parte) {
+      final caracteres = parte.runes.toList();
 
-class _GanadorTextoState extends State<GanadorTexto> {
-  late final Future<Oferta?> _ganador;
+      if (caracteres.isEmpty) return '';
 
-  @override
-  void initState() {
-    super.initState();
-    _ganador = SubastaService().obtenerGanador(widget.subastaId);
+      final visibles = caracteres.take(2).toList();
+      final asteriscos = '*' *
+          (caracteres.length <= 2 ? 1 : caracteres.length - 2);
+
+      return '${String.fromCharCodes(visibles)}$asteriscos';
+    }).join(' ');
   }
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-
     return FutureBuilder<Oferta?>(
-      future: _ganador,
+      future: SubastaService().obtenerGanador(subastaId),
       builder: (context, snapshot) {
-        final String texto;
-
         if (snapshot.connectionState != ConnectionState.done) {
-          texto = 'Estamos preparando el resultado...';
-        } else if (snapshot.hasError) {
-          texto = 'No pudimos obtener el resultado.';
-        } else if (snapshot.data == null) {
-          texto = 'Esta donación cerró sin participantes.';
-        } else {
-          texto = '¡Gracias por apoyar, ${snapshot.data!.nombreUsuario}!';
+          return const Padding(
+            padding: EdgeInsets.all(8),
+            child: LinearProgressIndicator(),
+          );
         }
 
-        return Row(
-          children: [
-            Icon(
-              Icons.favorite,
-              size: 18,
-              color: tema.colorScheme.primary,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                texto,
-                maxLines: 2,
+        if (snapshot.hasError || snapshot.data == null) {
+          return const Text(
+            'Subasta finalizada',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          );
+        }
+
+        final ganador = snapshot.data!;
+        final nombre = _protegerNombre(ganador.nombreUsuario);
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Theme.of(context)
+                .colorScheme
+                .primaryContainer,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.emoji_events, size: 18),
+                  SizedBox(width: 6),
+                  Text(
+                    'Subasta finalizada',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Ganadora: $nombre',
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: tema.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+              ),
+              Text(
+                'Oferta ganadora: L ${ganador.monto.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

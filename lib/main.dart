@@ -29,7 +29,9 @@ class SubastaSolidariaApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: scheme,
         scaffoldBackgroundColor: const Color(0xFFFAF8F7),
-        appBarTheme: const AppBarTheme(centerTitle: false),
+        appBarTheme: const AppBarTheme(
+          centerTitle: false,
+        ),
         cardTheme: CardThemeData(
           elevation: 1,
           color: Colors.white,
@@ -158,6 +160,7 @@ class _AplicacionPrincipalState
       }
     });
   }
+
   void _editarSubasta(Subasta subasta) {
     if (subasta.vendedorId != _usuarioId) {
       return;
@@ -174,6 +177,12 @@ class _AplicacionPrincipalState
       _versionCatalogo++;
       _subastaEnEdicion = null;
       _indice = 2;
+    });
+  }
+
+  void _cambiarSeccion(int value) {
+    setState(() {
+      _indice = value;
     });
   }
 
@@ -202,14 +211,12 @@ class _AplicacionPrincipalState
         onToggleSeguir: _toggleSeguir,
         refreshToken: _versionCatalogo,
       ),
-
       PublicarPage(
         key: ValueKey(_subastaEnEdicion?.id ?? 'nueva'),
         usuarioId: _usuarioId,
         subasta: _subastaEnEdicion,
         onGuardado: _alGuardarPublicacion,
       ),
-
       ListaSubastasPage(
         historial: false,
         onAbrir: _abrir,
@@ -219,7 +226,6 @@ class _AplicacionPrincipalState
         onEditar: _editarSubasta,
         refreshToken: _versionCatalogo,
       ),
-
       ListaSubastasPage(
         historial: true,
         onAbrir: _abrir,
@@ -232,15 +238,20 @@ class _AplicacionPrincipalState
 
     final titles = [
       'Inicio',
-      _subastaEnEdicion == null ? 'Publicar' : 'Editar publicación',
+      _subastaEnEdicion == null
+          ? 'Publicar'
+          : 'Editar publicación',
       'Siguiendo',
       'Historial',
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 700;
+        final ancho = constraints.maxWidth;
 
+        // Tres configuraciones de navegación.
+        final telefono = ancho < 600;
+        final escritorio = ancho >= 1100;
         return Scaffold(
           appBar: AppBar(
             title: Text(titles[_indice]),
@@ -250,19 +261,23 @@ class _AplicacionPrincipalState
                 onPressed: widget.onSalir,
                 icon: const Icon(Icons.logout),
               ),
+              const SizedBox(width: 8),
             ],
           ),
+
           body: Row(
             children: [
-              if (wide)
+              if (!telefono) ...[
                 NavigationRail(
                   selectedIndex: _indice,
-                  onDestinationSelected: (value) {
-                    setState(() {
-                      _indice = value;
-                    });
-                  },
-                  labelType: NavigationRailLabelType.all,
+                  onDestinationSelected: _cambiarSeccion,
+                  extended: escritorio,
+                  minWidth: 76,
+                  minExtendedWidth: 190,
+                  labelType: escritorio
+                      ? null
+                      : NavigationRailLabelType.selected,
+                  groupAlignment: -0.8,
                   destinations: const [
                     NavigationRailDestination(
                       icon: Icon(Icons.home_outlined),
@@ -281,11 +296,14 @@ class _AplicacionPrincipalState
                     ),
                     NavigationRailDestination(
                       icon: Icon(Icons.history),
+                      selectedIcon: Icon(Icons.history),
                       label: Text('Historial'),
                     ),
                   ],
                 ),
-              if (wide) const VerticalDivider(width: 1),
+                const VerticalDivider(width: 1),
+              ],
+
               Expanded(
                 child: IndexedStack(
                   index: _indice,
@@ -294,15 +312,11 @@ class _AplicacionPrincipalState
               ),
             ],
           ),
-          bottomNavigationBar: wide
-              ? null
-              : NavigationBar(
+
+          bottomNavigationBar: telefono
+              ? NavigationBar(
                   selectedIndex: _indice,
-                  onDestinationSelected: (value) {
-                    setState(() {
-                      _indice = value;
-                    });
-                  },
+                  onDestinationSelected: _cambiarSeccion,
                   destinations: const [
                     NavigationDestination(
                       icon: Icon(Icons.home_outlined),
@@ -311,18 +325,22 @@ class _AplicacionPrincipalState
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.add_box_outlined),
+                      selectedIcon: Icon(Icons.add_box),
                       label: 'Publicar',
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.favorite_outline),
+                      selectedIcon: Icon(Icons.favorite),
                       label: 'Siguiendo',
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.history),
+                      selectedIcon: Icon(Icons.history),
                       label: 'Historial',
                     ),
                   ],
-                ),
+                )
+              : null,
         );
       },
     );
