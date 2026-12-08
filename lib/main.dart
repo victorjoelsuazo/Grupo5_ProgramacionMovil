@@ -11,6 +11,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'models/usuario.dart';
 import 'services/auth_service.dart';
+import 'services/notificacion_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -160,6 +161,18 @@ class _AplicacionPrincipalState
   Subasta? _subastaEnEdicion;
 
   final Set<String> _seguidas = {'1', '3', '5'};
+
+  @override
+  void initState() {
+    super.initState();
+    NotificacionService().iniciar(widget.usuario.id);
+  }
+
+  @override
+  void dispose() {
+    NotificacionService().detener();
+    super.dispose();
+  }
 
   void _abrir(Subasta subasta) {
     setState(() {

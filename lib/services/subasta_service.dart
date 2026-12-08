@@ -112,17 +112,6 @@ class SubastaService {
     return snap.docs.map(Subasta.fromFirestore).toList();
   }
 
-  Future<List<Subasta>> obtenerHistorial() async {
-    await _asegurarDatos();
-
-    final snap = await _subastas
-        .where('fechaCierre', isLessThanOrEqualTo: Timestamp.now())
-        .orderBy('fechaCierre', descending: true)
-        .get();
-
-    return snap.docs.map(Subasta.fromFirestore).toList();
-  }
-
   // Subastas ya cerradas en las que el usuario hizo al menos una oferta.
   Future<List<Subasta>> obtenerHistorialUsuario(String usuarioId) async {
     final snap = await _subastas
@@ -138,14 +127,6 @@ class SubastaService {
   Future<Subasta?> obtenerPorId(String id) async {
     final doc = await _subastas.doc(id).get();
     return doc.exists ? Subasta.fromFirestore(doc) : null;
-  }
-
-  Future<List<Oferta>> obtenerOfertas(String subastaId) async {
-    final snap = await _ofertasDe(subastaId).orderBy('fecha').get();
-
-    return snap.docs
-        .map((d) => Oferta.fromFirestore(d, subastaId))
-        .toList();
   }
 
   // Ganador = la oferta más alta de una subasta que ya cerró.
@@ -279,6 +260,14 @@ class SubastaService {
               .map((d) => Oferta.fromFirestore(d, subastaId))
               .toList(),
         );
+  }
+
+  // Subastas en las que el usuario ya ofertó, en vivo (para las notificaciones).
+  Stream<List<Subasta>> misParticipacionesEnVivo(String usuarioId) {
+    return _subastas
+        .where('participantes', arrayContains: usuarioId)
+        .snapshots()
+        .map((snap) => snap.docs.map(Subasta.fromFirestore).toList());
   }
 
   // Emite el tiempo restante cada segundo y termina al llegar a cero.
