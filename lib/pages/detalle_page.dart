@@ -14,6 +14,7 @@ class DetallePage extends StatefulWidget {
   final bool siguiendo;
   final VoidCallback onToggleSeguir;
   final String usuarioId;
+  final String nombreUsuario;
 
   const DetallePage({
     super.key,
@@ -22,6 +23,7 @@ class DetallePage extends StatefulWidget {
     required this.siguiendo,
     required this.onToggleSeguir,
     this.usuarioId = 'u_demo',
+    this.nombreUsuario = 'Usuario',
   });
 
   @override
@@ -125,7 +127,7 @@ class _DetallePageState extends State<DetallePage> {
       await _servicio.ofertar(
         subastaId: subasta.id,
         usuarioId: widget.usuarioId,
-        nombreUsuario: 'Usuario demo',
+        nombreUsuario: widget.nombreUsuario,
         monto: monto,
       );
 

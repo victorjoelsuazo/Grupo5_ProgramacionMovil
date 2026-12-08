@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+
+import '../services/auth_service.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_text_field.dart';
 
 class LoginPage extends StatefulWidget {
-  final VoidCallback onEntrar;
-  const LoginPage({super.key, required this.onEntrar});
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -12,8 +13,57 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
+  final _nombreCtrl = TextEditingController();
+  final _correoCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _auth = AuthService();
+
   bool _registro = false;
   bool _verPassword = false;
+  bool _cargando = false;
+
+  @override
+  void dispose() {
+    _nombreCtrl.dispose();
+    _correoCtrl.dispose();
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
+
+  void _mensaje(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(texto), backgroundColor: Colors.red),
+    );
+  }
+
+  Future<void> _enviar() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _cargando = true);
+    try {
+      if (_registro) {
+        await _auth.registrar(
+          nombre: _nombreCtrl.text,
+          correo: _correoCtrl.text,
+          contrasena: _passwordCtrl.text,
+        );
+      } else {
+        await _auth.iniciarSesion(
+          correo: _correoCtrl.text,
+          contrasena: _passwordCtrl.text,
+        );
+      }
+      // Si todo sale bien, main.dart detecta la sesión y cambia de pantalla.
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      _mensaje(e.mensaje);
+    } catch (_) {
+      if (!mounted) return;
+      _mensaje('Ocurrió un error. Intenta de nuevo.');
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,23 +120,28 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ],
                       selected: {_registro},
-                      onSelectionChanged: (value) =>
-                          setState(() => _registro = value.first),
+                      onSelectionChanged: _cargando
+                          ? null
+                          : (value) =>
+                              setState(() => _registro = value.first),
                     ),
                     const SizedBox(height: 22),
                     if (_registro) ...[
                       AppTextField(
                         label: 'Nombre completo',
                         icon: Icons.person_outline,
-                        validator: (value) => value == null || value.trim().length < 3
-                            ? 'Ingresa tu nombre completo'
-                            : null,
+                        controller: _nombreCtrl,
+                        validator: (value) =>
+                            value == null || value.trim().length < 3
+                                ? 'Ingresa tu nombre completo'
+                                : null,
                       ),
                       const SizedBox(height: 14),
                     ],
                     AppTextField(
                       label: 'Correo electrónico',
                       icon: Icons.email_outlined,
+                      controller: _correoCtrl,
                       keyboardType: TextInputType.emailAddress,
                       validator: (value) => value == null ||
                               !RegExp(r'^[^@]+@[^@]+\.[^@]+$')
@@ -96,6 +151,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
+                      controller: _passwordCtrl,
                       obscureText: !_verPassword,
                       validator: (value) => value == null || value.length < 6
                           ? 'La contraseña debe tener al menos 6 caracteres'
@@ -116,19 +172,16 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 24),
                     AppButton(
-                      texto: _registro ? 'Crear cuenta' : 'Entrar',
-                      icono: _registro
-                          ? Icons.person_add_alt_1
-                          : Icons.login,
-                      onPressed: () {
-                        if (_formKey.currentState!.validate()) {
-                          widget.onEntrar();
-                        }
-                      },
+                      texto: _cargando
+                          ? 'Procesando...'
+                          : (_registro ? 'Crear cuenta' : 'Entrar'),
+                      icono:
+                          _registro ? Icons.person_add_alt_1 : Icons.login,
+                      onPressed: _cargando ? null : _enviar,
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Versión académica: acceso de demostración con datos locales.',
+                      'Tu cuenta se guarda de forma segura con Firebase Authentication.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
                     ),

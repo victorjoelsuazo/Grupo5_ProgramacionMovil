@@ -9,6 +9,8 @@ import 'pages/login_page.dart';
 import 'pages/publicar_page.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'models/usuario.dart';
+import 'services/auth_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -106,33 +108,39 @@ class AccesoApp extends StatefulWidget {
 }
 
 class _AccesoAppState extends State<AccesoApp> {
-  bool _autenticado = false;
+  final _auth = AuthService();
+  late final Stream<Usuario?> _sesion = _auth.sesion;
 
   @override
   Widget build(BuildContext context) {
-    return _autenticado
-        ? AplicacionPrincipal(
-            onSalir: () {
-              setState(() {
-                _autenticado = false;
-              });
-            },
-          )
-        : LoginPage(
-            onEntrar: () {
-              setState(() {
-                _autenticado = true;
-              });
-            },
+    return StreamBuilder<Usuario?>(
+      stream: _sesion,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
           );
+        }
+
+        final usuario = snapshot.data;
+        if (usuario == null) return const LoginPage();
+
+        return AplicacionPrincipal(
+          usuario: usuario,
+          onSalir: _auth.cerrarSesion,
+        );
+      },
+    );
   }
 }
 
 class AplicacionPrincipal extends StatefulWidget {
+  final Usuario usuario;
   final VoidCallback onSalir;
 
   const AplicacionPrincipal({
     super.key,
+    required this.usuario,
     required this.onSalir,
   });
 
@@ -143,7 +151,7 @@ class AplicacionPrincipal extends StatefulWidget {
 
 class _AplicacionPrincipalState
     extends State<AplicacionPrincipal> {
-  static const String _usuarioId = 'u_demo';
+  String get _usuarioId => widget.usuario.id;
 
   int _indice = 0;
   int _versionCatalogo = 0;
@@ -200,6 +208,7 @@ class _AplicacionPrincipalState
       return DetallePage(
         subasta: _seleccionada!,
         usuarioId: _usuarioId,
+        nombreUsuario: widget.usuario.nombre,
         onVolver: () {
           setState(() {
             _seleccionada = null;
