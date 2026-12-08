@@ -7,8 +7,16 @@ import 'pages/inicio_page.dart';
 import 'pages/listas_page.dart';
 import 'pages/login_page.dart';
 import 'pages/publicar_page.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
-void main() => runApp(const SubastaSolidariaApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+  runApp(const SubastaSolidariaApp());
+}
 
 class SubastaSolidariaApp extends StatelessWidget {
   const SubastaSolidariaApp({super.key});

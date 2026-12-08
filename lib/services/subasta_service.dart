@@ -1,5 +1,6 @@
-
 import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/oferta.dart';
 import '../models/subasta.dart';
@@ -14,47 +15,62 @@ class OfertaInvalidaException implements Exception {
   String toString() => mensaje;
 }
 
-class SubastaService {
-  SubastaService._() {
-    _ofertas.addAll(_ofertasIniciales());
-  }
+// Resultado interno de la transacción de ofertar.
+class _ResultadoOferta {
+  final Subasta? subasta;
+  final String? error;
 
+  _ResultadoOferta({this.subasta, this.error});
+}
+
+class SubastaService {
   static final SubastaService _instancia = SubastaService._();
 
   factory SubastaService() => _instancia;
 
-  final List<Subasta> _subastas = [
-    ...DatosPrueba.subastas,
-    ...DatosPrueba.historial,
-  ];
+  SubastaService._();
 
-  final List<Oferta> _ofertas = [];
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  bool _datosVerificados = false;
 
-  final StreamController<String> _cambios =
-      StreamController<String>.broadcast();
+  CollectionReference<Map<String, dynamic>> get _subastas =>
+      _db.collection('subastas');
 
-  Future<void> _retardo() =>
-      Future.delayed(const Duration(milliseconds: 600));
+  CollectionReference<Map<String, dynamic>> _ofertasDe(String subastaId) =>
+      _subastas.doc(subastaId).collection('ofertas');
 
-  Subasta? _buscar(String id) {
-    for (final s in _subastas) {
-      if (s.id == id) return s;
+  // ---------------- DATOS DE PRUEBA ----------------
+
+  // Sube los datos de prueba la primera vez que la base está vacía.
+  Future<void> _asegurarDatos() async {
+    if (_datosVerificados) return;
+    final existentes = await _subastas.limit(1).get();
+    if (existentes.docs.isEmpty) await sembrarDatosDemo();
+    _datosVerificados = true;
+  }
+
+  Future<void> sembrarDatosDemo() async {
+    final lote = _db.batch();
+
+    for (final s in [...DatosPrueba.subastas, ...DatosPrueba.historial]) {
+      final ofertas = _ofertasIniciales(s);
+
+      lote.set(_subastas.doc(s.id), {
+        ...s.toMap(),
+        'participantes': ofertas.map((o) => o.usuarioId).toSet().toList(),
+      });
+
+      for (final o in ofertas) {
+        lote.set(_ofertasDe(s.id).doc(o.id), o.toMap());
+      }
     }
-    return null;
+
+    await lote.commit();
   }
 
-  List<Oferta> _ofertasDe(String subastaId) {
-    return _ofertas
-        .where((o) => o.subastaId == subastaId)
-        .toList();
-  }
-
-  bool _estaFinalizada(Subasta subasta) {
-    return subasta.finalizada ||
-        !subasta.fechaCierre.isAfter(DateTime.now());
-  }
-
-  List<Oferta> _ofertasIniciales() {
+  // Genera tantas ofertas como indique la subasta, subiendo desde la oferta
+  // inicial hasta la actual, para que los datos sean coherentes.
+  List<Oferta> _ofertasIniciales(Subasta s) {
     const postores = [
       'María López',
       'Carlos Pérez',
@@ -63,132 +79,127 @@ class SubastaService {
     ];
 
     final lista = <Oferta>[];
+    for (var i = 1; i <= s.ofertas; i++) {
+      final indice = (s.ofertas - i) % postores.length;
+      final avance = (s.ofertaActual - s.ofertaInicial) * i / s.ofertas;
 
-    for (final s in _subastas) {
-      if (s.ofertas <= 0) continue;
-
-      for (var i = 1; i <= s.ofertas; i++) {
-        final indice = (s.ofertas - i) % postores.length;
-
-        final avance =
-            (s.ofertaActual - s.ofertaInicial) * i / s.ofertas;
-
-        lista.add(
-          Oferta(
-            id: '${s.id}-$i',
-            subastaId: s.id,
-            usuarioId: 'ext-$indice',
-            nombreUsuario: postores[indice],
-            monto: (s.ofertaInicial + avance).roundToDouble(),
-            fecha: DateTime.now().subtract(
-              Duration(hours: s.ofertas - i + 1),
-            ),
+      lista.add(
+        Oferta(
+          id: '${s.id}-$i',
+          subastaId: s.id,
+          usuarioId: 'ext-$indice',
+          nombreUsuario: postores[indice],
+          monto: (s.ofertaInicial + avance).roundToDouble(),
+          fecha: DateTime.now().subtract(
+            Duration(hours: s.ofertas - i + 1),
           ),
-        );
-      }
+        ),
+      );
     }
-
     return lista;
   }
 
   // ---------------- CONSULTAS ----------------
 
   Future<List<Subasta>> obtenerSubastas() async {
-    await _retardo();
+    await _asegurarDatos();
 
-    return _subastas
-        .where((s) => !_estaFinalizada(s))
-        .toList();
+    final snap = await _subastas
+        .where('fechaCierre', isGreaterThan: Timestamp.now())
+        .orderBy('fechaCierre')
+        .get();
+
+    return snap.docs.map(Subasta.fromFirestore).toList();
   }
 
-  // Historial general de subastas finalizadas.
   Future<List<Subasta>> obtenerHistorial() async {
-    await _retardo();
+    await _asegurarDatos();
 
-    return _subastas
-        .where(_estaFinalizada)
-        .toList();
+    final snap = await _subastas
+        .where('fechaCierre', isLessThanOrEqualTo: Timestamp.now())
+        .orderBy('fechaCierre', descending: true)
+        .get();
+
+    return snap.docs.map(Subasta.fromFirestore).toList();
   }
 
-  // Historial personal:
-  // únicamente subastas finalizadas donde el usuario ofertó.
-  Future<List<Subasta>> obtenerHistorialUsuario(
-    String usuarioId,
-  ) async {
-    await _retardo();
+  // Subastas ya cerradas en las que el usuario hizo al menos una oferta.
+  Future<List<Subasta>> obtenerHistorialUsuario(String usuarioId) async {
+    final snap = await _subastas
+        .where('participantes', arrayContains: usuarioId)
+        .get();
 
-    final subastasParticipadas = _ofertas
-        .where((oferta) => oferta.usuarioId == usuarioId)
-        .map((oferta) => oferta.subastaId)
-        .toSet();
-
-    return _subastas.where((subasta) {
-      return _estaFinalizada(subasta) &&
-          subastasParticipadas.contains(subasta.id);
-    }).toList();
+    return snap.docs
+        .map(Subasta.fromFirestore)
+        .where((s) => s.finalizada)
+        .toList();
   }
 
   Future<Subasta?> obtenerPorId(String id) async {
-    await _retardo();
-    return _buscar(id);
+    final doc = await _subastas.doc(id).get();
+    return doc.exists ? Subasta.fromFirestore(doc) : null;
   }
 
   Future<List<Oferta>> obtenerOfertas(String subastaId) async {
-    await _retardo();
-    return _ofertasDe(subastaId);
+    final snap = await _ofertasDe(subastaId).orderBy('fecha').get();
+
+    return snap.docs
+        .map((d) => Oferta.fromFirestore(d, subastaId))
+        .toList();
   }
 
-  // Ganador: oferta más alta de una subasta finalizada.
+  // Ganador = la oferta más alta de una subasta que ya cerró.
   Future<Oferta?> obtenerGanador(String subastaId) async {
-    final subasta = _buscar(subastaId);
+    final subasta = await obtenerPorId(subastaId);
+    if (subasta == null || !subasta.finalizada) return null;
 
-    if (subasta == null || !_estaFinalizada(subasta)) {
-      return null;
-    }
+    final snap = await _ofertasDe(subastaId)
+        .orderBy('monto', descending: true)
+        .limit(1)
+        .get();
 
-    Oferta? mejor;
-
-    for (final oferta in _ofertasDe(subastaId)) {
-      if (mejor == null || oferta.monto > mejor.monto) {
-        mejor = oferta;
-      }
-    }
-
-    return mejor;
+    if (snap.docs.isEmpty) return null;
+    return Oferta.fromFirestore(snap.docs.first, subastaId);
   }
 
-  // ---------------- PUBLICACIONES ----------------
+  // ---------------- ESCRITURA ----------------
 
   Future<void> publicarSubasta(Subasta subasta) async {
-    await _retardo();
-
-    _subastas.add(subasta);
-    _cambios.add(subasta.id);
+    await _subastas.doc(subasta.id).set({
+      ...subasta.toMap(),
+      'participantes': <String>[],
+    });
   }
 
   Future<void> actualizarSubasta(Subasta subasta) async {
-    await _retardo();
-
-    final i = _subastas.indexWhere((s) => s.id == subasta.id);
-
-    if (i == -1) {
-      throw Exception('La subasta ya no existe.');
+    try {
+      await _subastas.doc(subasta.id).update({
+        'titulo': subasta.titulo,
+        'descripcion': subasta.descripcion,
+        'imagen': subasta.imagen,
+        'categoria': subasta.categoria,
+        'ofertaInicial': subasta.ofertaInicial,
+      });
+    } on FirebaseException catch (e) {
+      if (e.code == 'not-found') {
+        throw Exception('La subasta ya no existe.');
+      }
+      rethrow;
     }
-
-    _subastas[i] = subasta;
-    _cambios.add(subasta.id);
   }
 
   Future<void> eliminarSubasta(String id) async {
-    await _retardo();
+    // Firestore no borra las subcolecciones solo: se borran las ofertas primero.
+    final ofertas = await _ofertasDe(id).get();
+    final lote = _db.batch();
 
-    _subastas.removeWhere((s) => s.id == id);
-    _ofertas.removeWhere((o) => o.subastaId == id);
+    for (final o in ofertas.docs) {
+      lote.delete(o.reference);
+    }
+    lote.delete(_subastas.doc(id));
 
-    _cambios.add(id);
+    await lote.commit();
   }
-
-  // ---------------- OFERTAS ----------------
 
   Future<Subasta> ofertar({
     required String subastaId,
@@ -196,89 +207,90 @@ class SubastaService {
     required String nombreUsuario,
     required double monto,
   }) async {
-    await _retardo();
+    final ref = _subastas.doc(subastaId);
+    final nuevaOferta = _ofertasDe(subastaId).doc();
 
-    final i = _subastas.indexWhere((s) => s.id == subastaId);
+    final resultado = await _db.runTransaction<_ResultadoOferta>((tx) async {
+      final doc = await tx.get(ref);
 
-    if (i == -1) {
-      throw OfertaInvalidaException(
-        'La subasta ya no existe.',
+      if (!doc.exists) {
+        return _ResultadoOferta(error: 'La subasta ya no existe.');
+      }
+
+      final subasta = Subasta.fromFirestore(doc);
+
+      if (subasta.finalizada) {
+        return _ResultadoOferta(error: 'Esta subasta ya finalizó.');
+      }
+      if (monto <= subasta.ofertaActual) {
+        return _ResultadoOferta(
+          error:
+              'Tu oferta debe superar L ${subasta.ofertaActual.toStringAsFixed(0)}.',
+        );
+      }
+
+      tx.update(ref, {
+        'ofertaActual': monto,
+        'ofertas': FieldValue.increment(1),
+        'ultimoOfertanteId': usuarioId,
+        'participantes': FieldValue.arrayUnion([usuarioId]),
+      });
+
+      tx.set(
+        nuevaOferta,
+        Oferta(
+          id: nuevaOferta.id,
+          subastaId: subastaId,
+          usuarioId: usuarioId,
+          nombreUsuario: nombreUsuario,
+          monto: monto,
+          fecha: DateTime.now(),
+        ).toMap(),
       );
-    }
 
-    final subasta = _subastas[i];
-
-    if (_estaFinalizada(subasta)) {
-      throw OfertaInvalidaException(
-        'Esta subasta ya finalizó y no acepta nuevas ofertas.',
+      return _ResultadoOferta(
+        subasta: subasta.copyWith(
+          ofertaActual: monto,
+          ofertas: subasta.ofertas + 1,
+          ultimoOfertanteId: usuarioId,
+        ),
       );
+    });
+
+    if (resultado.error != null) {
+      throw OfertaInvalidaException(resultado.error!);
     }
-
-    if (monto <= subasta.ofertaActual) {
-      throw OfertaInvalidaException(
-        'Tu oferta debe superar L ${subasta.ofertaActual.toStringAsFixed(0)}.',
-      );
-    }
-
-    final nuevaOferta = Oferta(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      subastaId: subastaId,
-      usuarioId: usuarioId,
-      nombreUsuario: nombreUsuario,
-      monto: monto,
-      fecha: DateTime.now(),
-    );
-
-    _ofertas.add(nuevaOferta);
-
-    final actualizada = subasta.copyWith(
-      ofertaActual: monto,
-      ofertas: subasta.ofertas + 1,
-    );
-
-    _subastas[i] = actualizada;
-
-    _cambios.add(subastaId);
-
-    return actualizada;
+    return resultado.subasta!;
   }
 
   // ---------------- STREAMS ----------------
 
-  Stream<Subasta?> subastaEnVivo(String id) async* {
-    yield _buscar(id);
-
-    await for (final cambio in _cambios.stream) {
-      if (cambio == id) {
-        yield _buscar(id);
-      }
-    }
+  // Emite la subasta ahora y cada vez que cambia (null si la eliminan).
+  Stream<Subasta?> subastaEnVivo(String id) {
+    return _subastas.doc(id).snapshots().map(
+          (doc) => doc.exists ? Subasta.fromFirestore(doc) : null,
+        );
   }
 
-  Stream<List<Oferta>> ofertasEnVivo(String subastaId) async* {
-    yield _ofertasDe(subastaId);
-
-    await for (final cambio in _cambios.stream) {
-      if (cambio == subastaId) {
-        yield _ofertasDe(subastaId);
-      }
-    }
+  // Emite la lista de ofertas ahora y cada vez que llega una nueva.
+  Stream<List<Oferta>> ofertasEnVivo(String subastaId) {
+    return _ofertasDe(subastaId).orderBy('fecha').snapshots().map(
+          (snap) => snap.docs
+              .map((d) => Oferta.fromFirestore(d, subastaId))
+              .toList(),
+        );
   }
 
+  // Emite el tiempo restante cada segundo y termina al llegar a cero.
   Stream<Duration> tiempoRestante(DateTime cierre) async* {
     while (true) {
       final resto = cierre.difference(DateTime.now());
-
-      if (resto <= Duration.zero) {
+      if (resto.isNegative) {
         yield Duration.zero;
         return;
       }
-
       yield resto;
-
-      await Future.delayed(
-        const Duration(seconds: 1),
-      );
+      await Future.delayed(const Duration(seconds: 1));
     }
   }
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "548760827412",
+    "project_id": "subasta-solidaria-g5",
+    "storage_bucket": "subasta-solidaria-g5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:548760827412:android:44042c40e8248cded89901",
+        "android_client_info": {
+          "package_name": "com.example.grupo5_programovil"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDMxpx7w84L1PM8v78L--SXA5lGUNPYxwQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

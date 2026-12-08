@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Subasta {
   final String id;
@@ -10,6 +11,7 @@ class Subasta {
   final DateTime fechaCierre;
   final String vendedorId;
   final String categoria;
+  final String? ultimoOfertanteId;
 
   const Subasta({
     required this.id,
@@ -22,6 +24,7 @@ class Subasta {
     required this.fechaCierre,
     required this.vendedorId,
     required this.categoria,
+    this.ultimoOfertanteId,
   });
 
   bool get finalizada => DateTime.now().isAfter(fechaCierre);
@@ -41,6 +44,38 @@ class Subasta {
     return '$h h $m min';
   }
 
+  Map<String, dynamic> toMap() {
+    return {
+      'titulo': titulo,
+      'descripcion': descripcion,
+      'imagen': imagen,
+      'ofertaActual': ofertaActual,
+      'ofertaInicial': ofertaInicial,
+      'ofertas': ofertas,
+      'fechaCierre': Timestamp.fromDate(fechaCierre),
+      'vendedorId': vendedorId,
+      'categoria': categoria,
+      'ultimoOfertanteId': ultimoOfertanteId,
+    };
+  }
+
+  factory Subasta.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data()!;
+    return Subasta(
+      id: doc.id,
+      titulo: d['titulo'] as String? ?? '',
+      descripcion: d['descripcion'] as String? ?? '',
+      imagen: d['imagen'] as String? ?? '',
+      ofertaActual: (d['ofertaActual'] as num).toDouble(),
+      ofertaInicial: (d['ofertaInicial'] as num).toDouble(),
+      ofertas: (d['ofertas'] as num?)?.toInt() ?? 0,
+      fechaCierre: (d['fechaCierre'] as Timestamp).toDate(),
+      vendedorId: d['vendedorId'] as String? ?? '',
+      categoria: d['categoria'] as String? ?? '',
+      ultimoOfertanteId: d['ultimoOfertanteId'] as String?,
+    );
+  }
+
   Subasta copyWith({
     String? titulo,
     String? descripcion,
@@ -51,6 +86,7 @@ class Subasta {
     DateTime? fechaCierre,
     String? vendedorId,
     String? categoria,
+    String? ultimoOfertanteId,
   }) {
     return Subasta(
       id: id,
@@ -63,6 +99,7 @@ class Subasta {
       fechaCierre: fechaCierre ?? this.fechaCierre,
       vendedorId: vendedorId ?? this.vendedorId,
       categoria: categoria ?? this.categoria,
+      ultimoOfertanteId: ultimoOfertanteId ?? this.ultimoOfertanteId,
     );
   }
 }
