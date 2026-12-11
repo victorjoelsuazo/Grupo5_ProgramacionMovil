@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -27,8 +26,7 @@ class ListaSubastasPage extends StatefulWidget {
   });
 
   @override
-  State<ListaSubastasPage> createState() =>
-      _ListaSubastasPageState();
+  State<ListaSubastasPage> createState() => _ListaSubastasPageState();
 }
 
 class _ListaSubastasPageState extends State<ListaSubastasPage> {
@@ -187,13 +185,9 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
     const anchoObjetivo = 300.0;
     const anchoMaximo = 360.0;
 
-    final columnas = (ancho / (anchoObjetivo + separacion))
-        .floor()
-        .clamp(1, 4);
+    final columnas = (ancho / (anchoObjetivo + separacion)).floor().clamp(1, 4);
 
-    final anchoTarjeta = ((ancho -
-                separacion * (columnas - 1)) /
-            columnas)
+    final anchoTarjeta = ((ancho - separacion * (columnas - 1)) / columnas)
         .clamp(0.0, anchoMaximo);
 
     return Padding(
@@ -232,7 +226,6 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                           )
                         : null,
                   ),
-
                   if (sonPropias) ...[
                     const SizedBox(height: 6),
                     Row(
@@ -371,9 +364,8 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
   }
 
   Widget _construirMiEspacio(List<Subasta> lista) {
-    final propias = lista
-        .where((s) => s.vendedorId == widget.usuarioId)
-        .toList();
+    final propias =
+        lista.where((s) => s.vendedorId == widget.usuarioId).toList();
 
     final seguidas = lista
         .where(
@@ -391,9 +383,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Container(
               decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: TabBar(
@@ -403,8 +393,7 @@ class _ListaSubastasPageState extends State<ListaSubastasPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 labelColor: Colors.white,
-                unselectedLabelColor:
-                    Theme.of(context).colorScheme.onSurface,
+                unselectedLabelColor: Theme.of(context).colorScheme.onSurface,
                 tabs: [
                   Tab(
                     child: _contadorPestana(

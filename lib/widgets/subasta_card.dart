@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../models/subasta.dart';
 
@@ -66,14 +65,11 @@ class SubastaCard extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.95),
                     shape: const CircleBorder(),
                     child: IconButton(
-                      tooltip: siguiendo
-                          ? 'Dejar de seguir'
-                          : 'Seguir de cerca',
+                      tooltip:
+                          siguiendo ? 'Dejar de seguir' : 'Seguir de cerca',
                       onPressed: onToggleSeguir,
                       icon: Icon(
-                        siguiendo
-                            ? Icons.favorite
-                            : Icons.favorite_border,
+                        siguiendo ? Icons.favorite : Icons.favorite_border,
                         color: siguiendo ? Colors.red : Colors.grey.shade700,
                       ),
                     ),
@@ -121,7 +117,6 @@ class SubastaCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-
                   Text(
                     subasta.titulo,
                     maxLines: 2,
@@ -132,7 +127,6 @@ class SubastaCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-
                   Text(
                     'Aporte actual',
                     style: TextStyle(
@@ -141,7 +135,6 @@ class SubastaCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-
                   Text(
                     'L ${subasta.ofertaActual}',
                     style: const TextStyle(
@@ -151,7 +144,6 @@ class SubastaCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-
                   Row(
                     children: [
                       Icon(
@@ -172,7 +164,6 @@ class SubastaCard extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   if (mostrarTiempo) ...[
                     const SizedBox(height: 8),
                     Row(
@@ -180,9 +171,8 @@ class SubastaCard extends StatelessWidget {
                         Icon(
                           Icons.access_time,
                           size: 17,
-                          color: finalizada
-                              ? Colors.grey
-                              : Colors.orange.shade700,
+                          color:
+                              finalizada ? Colors.grey : Colors.orange.shade700,
                         ),
                         const SizedBox(width: 5),
                         Expanded(
@@ -201,7 +191,6 @@ class SubastaCard extends StatelessWidget {
                       ],
                     ),
                   ],
-
                   if (pie != null) ...[
                     const SizedBox(height: 12),
                     pie!,
@@ -209,15 +198,12 @@ class SubastaCard extends StatelessWidget {
                     const SizedBox(height: 14),
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final botonesVerticales =
-                            constraints.maxWidth < 300;
+                        final botonesVerticales = constraints.maxWidth < 300;
 
                         final botonSeguir = OutlinedButton.icon(
                           onPressed: onToggleSeguir,
                           icon: Icon(
-                            siguiendo
-                                ? Icons.favorite
-                                : Icons.favorite_border,
+                            siguiendo ? Icons.favorite : Icons.favorite_border,
                             size: 17,
                           ),
                           label: Text(

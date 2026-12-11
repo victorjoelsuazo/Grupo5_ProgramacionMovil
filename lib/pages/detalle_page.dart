@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/oferta.dart';
@@ -67,8 +66,7 @@ class _DetallePageState extends State<DetallePage> {
   }
 
   bool _estaFinalizada(Subasta s) {
-    return s.finalizada ||
-        !s.fechaCierre.isAfter(DateTime.now());
+    return s.finalizada || !s.fechaCierre.isAfter(DateTime.now());
   }
 
   void _mensaje(String texto, {bool error = false}) {
@@ -87,8 +85,8 @@ class _DetallePageState extends State<DetallePage> {
       if (caracteres.isEmpty) return '';
 
       final visibles = caracteres.take(2).toList();
-      final asteriscos = '*' *
-          (caracteres.length <= 2 ? 1 : caracteres.length - 2);
+      final asteriscos =
+          '*' * (caracteres.length <= 2 ? 1 : caracteres.length - 2);
 
       return '${String.fromCharCodes(visibles)}$asteriscos';
     }).join(' ');
@@ -161,6 +159,19 @@ class _DetallePageState extends State<DetallePage> {
       stream: _subastaStream,
       initialData: widget.subasta,
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Scaffold(
+            appBar: AppBar(
+              title: const Text('Detalle de la donación'),
+              leading: IconButton(
+                onPressed: widget.onVolver,
+                icon: const Icon(Icons.arrow_back),
+              ),
+            ),
+            body: _estadoError(),
+          );
+        }
+
         final subasta = snapshot.data;
 
         return Scaffold(
@@ -171,11 +182,37 @@ class _DetallePageState extends State<DetallePage> {
               icon: const Icon(Icons.arrow_back),
             ),
           ),
-          body: subasta == null
-              ? _subastaNoDisponible()
-              : _contenido(subasta),
+          body: subasta == null ? _subastaNoDisponible() : _contenido(subasta),
         );
       },
+    );
+  }
+
+  Widget _estadoError() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 48,
+              color: Colors.red,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'No pudimos cargar la información de esta donación.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: widget.onVolver,
+              child: const Text('Volver a las donaciones'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -201,126 +238,136 @@ class _DetallePageState extends State<DetallePage> {
       ),
     );
   }
-Widget _contenido(Subasta s) {
-  final tema = Theme.of(context);
-  final finalizada = _estaFinalizada(s);
 
-  return SingleChildScrollView(
-    padding: const EdgeInsets.all(20),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1100),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final escritorio = constraints.maxWidth >= 800;
+  Widget _contenido(Subasta s) {
+    final tema = Theme.of(context);
+    final finalizada = _estaFinalizada(s);
 
-            final informacion = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: AspectRatio(
-                    aspectRatio: escritorio ? 4 / 3 : 16 / 9,
-                    child: Image.asset(
-                      s.imagen,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  s.titulo,
-                  style: tema.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(s.descripcion),
-                const SizedBox(height: 14),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final escritorio = constraints.maxWidth >= 800;
 
-                if (!finalizada)
-                  OutlinedButton.icon(
-                    onPressed: widget.onToggleSeguir,
-                    icon: Icon(
-                      widget.siguiendo
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                    ),
-                    label: Text(
-                      widget.siguiendo
-                          ? 'Dejar de seguir esta donación'
-                          : 'Seguir de cerca esta donación',
-                    ),
-                  ),
-
-                if (finalizada)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      'Esta subasta ya finalizó.',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
+              final informacion = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: AspectRatio(
+                      aspectRatio: escritorio ? 4 / 3 : 16 / 9,
+                      child: Image.asset(
+                        s.imagen,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            color: Colors.grey.shade200,
+                            child: const Icon(
+                              Icons.image_not_supported_outlined,
+                              size: 50,
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),
-              ],
-            );
-
-            final participacion = StreamBuilder<Duration>(
-              stream: _tiempoStream,
-              initialData: _restoInicial(s.fechaCierre),
-              builder: (context, snapTiempo) {
-                final resto = snapTiempo.data ?? Duration.zero;
-                final cerrada = finalizada || resto == Duration.zero;
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _tarjetaOferta(s, resto),
-                    const SizedBox(height: 18),
-                    if (cerrada)
-                      _resultado(s)
-                    else
-                      _formulario(s),
-                  ],
-                );
-              },
-            );
-
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (escritorio)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 6,
-                        child: informacion,
+                  const SizedBox(height: 20),
+                  Text(
+                    s.titulo,
+                    style: tema.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(s.descripcion),
+                  const SizedBox(height: 14),
+                  if (!finalizada)
+                    OutlinedButton.icon(
+                      onPressed: widget.onToggleSeguir,
+                      icon: Icon(
+                        widget.siguiendo
+                            ? Icons.favorite
+                            : Icons.favorite_border,
                       ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        flex: 5,
-                        child: participacion,
+                      label: Text(
+                        widget.siguiendo
+                            ? 'Dejar de seguir esta donación'
+                            : 'Seguir de cerca esta donación',
                       ),
-                    ],
-                  )
-                else ...[
-                  informacion,
-                  const SizedBox(height: 22),
-                  participacion,
+                    ),
+                  if (finalizada)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'Esta subasta ya finalizó.',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                 ],
+              );
 
-                const SizedBox(height: 28),
-                _listaOfertas(),
-              ],
-            );
-          },
+              final participacion = StreamBuilder<Duration>(
+                stream: _tiempoStream,
+                initialData: _restoInicial(s.fechaCierre),
+                builder: (context, snapTiempo) {
+                  final resto = snapTiempo.data ?? Duration.zero;
+                  final cerrada = finalizada || resto == Duration.zero;
+
+                  if (snapTiempo.hasError) {
+                    return const Text(
+                      'No se pudo consultar el tiempo restante.',
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _tarjetaOferta(s, resto),
+                      const SizedBox(height: 18),
+                      if (cerrada) _resultado(s) else _formulario(s),
+                    ],
+                  );
+                },
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (escritorio)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 6,
+                          child: informacion,
+                        ),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          flex: 5,
+                          child: participacion,
+                        ),
+                      ],
+                    )
+                  else ...[
+                    informacion,
+                    const SizedBox(height: 22),
+                    participacion,
+                  ],
+                  const SizedBox(height: 28),
+                  _listaOfertas(),
+                ],
+              );
+            },
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _tarjetaOferta(Subasta s, Duration resto) {
     final tema = Theme.of(context);
@@ -337,7 +384,6 @@ Widget _contenido(Subasta s) {
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             Text(
               'L ${s.ofertaActual.toStringAsFixed(0)}',
               style: tema.textTheme.headlineLarge?.copyWith(
@@ -345,9 +391,7 @@ Widget _contenido(Subasta s) {
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 10),
-
             Row(
               children: [
                 const Icon(Icons.people_outline, size: 18),
@@ -360,9 +404,7 @@ Widget _contenido(Subasta s) {
                 ),
               ],
             ),
-
             const SizedBox(height: 10),
-
             Align(
               alignment: Alignment.centerRight,
               child: ContadorRegresivo(resto: resto),
@@ -385,15 +427,11 @@ Widget _contenido(Subasta s) {
                   fontWeight: FontWeight.bold,
                 ),
           ),
-
           const SizedBox(height: 6),
-
           const Text(
             'Ingresá un monto superior a la oferta actual.',
           ),
-
           const SizedBox(height: 14),
-
           AppTextField(
             label: '¿Qué monto querés ofrecer?',
             icon: Icons.payments_outlined,
@@ -403,13 +441,9 @@ Widget _contenido(Subasta s) {
             ),
             validator: (v) => _validarMonto(v, s.ofertaActual),
           ),
-
           const SizedBox(height: 12),
-
           AppButton(
-            texto: _enviando
-                ? 'Registrando tu oferta...'
-                : 'Enviar mi oferta',
+            texto: _enviando ? 'Registrando tu oferta...' : 'Enviar mi oferta',
             icono: Icons.gavel,
             onPressed: _enviando ? null : () => _ofertar(s),
           ),
@@ -435,8 +469,7 @@ Widget _contenido(Subasta s) {
             if (snapshot.connectionState != ConnectionState.done) {
               texto = 'Estamos preparando el resultado...';
             } else if (snapshot.hasError) {
-              texto =
-                  'No pudimos mostrar el resultado. Intentá más tarde.';
+              texto = 'No pudimos mostrar el resultado. Intentá más tarde.';
             } else if (snapshot.data == null) {
               texto =
                   'Esta subasta finalizó sin ofertas. ¡Gracias por tu interés!';
@@ -444,12 +477,10 @@ Widget _contenido(Subasta s) {
               final ganador = snapshot.data!;
 
               if (ganador.usuarioId == widget.usuarioId) {
-                texto =
-                    '¡Vos ganaste! Tu oferta fue de '
+                texto = '¡Vos ganaste! Tu oferta fue de '
                     'L ${ganador.monto.toStringAsFixed(0)}.';
               } else {
-                texto =
-                    'La subasta fue ganada por otra persona, '
+                texto = 'La subasta fue ganada por otra persona, '
                     'con una oferta de '
                     'L ${ganador.monto.toStringAsFixed(0)}.';
               }
@@ -511,9 +542,7 @@ Widget _contenido(Subasta s) {
                 fontWeight: FontWeight.bold,
               ),
             ),
-
             const SizedBox(height: 8),
-
             if (ofertas.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
@@ -530,20 +559,16 @@ Widget _contenido(Subasta s) {
     );
   }
 
-
   Widget _filaOferta(Oferta o, bool lider) {
     final tema = Theme.of(context);
     final propia = o.usuarioId == widget.usuarioId;
 
-    final hora =
-        '${o.fecha.hour.toString().padLeft(2, '0')}:'
+    final hora = '${o.fecha.hour.toString().padLeft(2, '0')}:'
         '${o.fecha.minute.toString().padLeft(2, '0')}';
 
     final nombre = propia ? 'Vos' : _protegerNombre(o.nombreUsuario);
 
-    final inicial = propia
-        ? 'T'
-        : (nombre.isNotEmpty ? nombre[0] : '?');
+    final inicial = propia ? 'T' : (nombre.isNotEmpty ? nombre[0] : '?');
 
     final claveOferta =
         '${o.usuarioId}_${o.fecha.microsecondsSinceEpoch}_${o.monto}';

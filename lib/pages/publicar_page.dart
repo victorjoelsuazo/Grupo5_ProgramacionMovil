@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -191,18 +190,14 @@ class _PublicarPageState extends State<PublicarPage> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
                 Text(
                   _esEdicion
                       ? 'Actualizá los detalles de tu artículo para que las personas interesadas tengan información clara.'
                       : 'Lo que ya no necesitás puede convertirse en algo especial para otra persona. ¡Gracias por sumarte!',
                   style: tema.textTheme.bodyMedium,
                 ),
-
                 const SizedBox(height: 20),
-
                 ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: Image.asset(
@@ -211,9 +206,7 @@ class _PublicarPageState extends State<PublicarPage> {
                     fit: BoxFit.cover,
                   ),
                 ),
-
                 const SizedBox(height: 12),
-
                 DropdownButtonFormField<String>(
                   initialValue: _imagen,
                   decoration: const InputDecoration(
@@ -234,21 +227,16 @@ class _PublicarPageState extends State<PublicarPage> {
                           }
                         },
                 ),
-
                 const SizedBox(height: 14),
-
                 AppTextField(
                   label: '¿Qué artículo estás donando?',
                   icon: Icons.inventory_2_outlined,
                   controller: _titulo,
-                  validator: (value) =>
-                      value == null || value.trim().length < 3
-                          ? 'Ingresá el nombre del artículo (mínimo 3 caracteres).'
-                          : null,
+                  validator: (value) => value == null || value.trim().length < 3
+                      ? 'Ingresá el nombre del artículo (mínimo 3 caracteres).'
+                      : null,
                 ),
-
                 const SizedBox(height: 14),
-
                 AppTextField(
                   label: 'Contanos más sobre tu artículo',
                   icon: Icons.description_outlined,
@@ -259,16 +247,12 @@ class _PublicarPageState extends State<PublicarPage> {
                           ? 'La descripción debe tener al menos 10 caracteres.'
                           : null,
                 ),
-
                 const SizedBox(height: 6),
-
                 Text(
                   'Compartí sus características, estado y otros detalles importantes.',
                   style: tema.textTheme.bodySmall,
                 ),
-
                 const SizedBox(height: 14),
-
                 DropdownButtonFormField<String>(
                   initialValue: _categoria,
                   decoration: const InputDecoration(
@@ -296,9 +280,7 @@ class _PublicarPageState extends State<PublicarPage> {
                           }
                         },
                 ),
-
                 const SizedBox(height: 14),
-
                 AppTextField(
                   label: '¿Cuál será el monto inicial de la subasta? (L)',
                   icon: Icons.payments_outlined,
@@ -316,16 +298,12 @@ class _PublicarPageState extends State<PublicarPage> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 8),
-
                 Text(
                   'Este será el monto de partida. Las personas interesadas podrán realizar ofertas para llevarse tu artículo.',
                   style: tema.textTheme.bodySmall,
                 ),
-
                 const SizedBox(height: 24),
-
                 AppButton(
                   texto: _guardando
                       ? 'Publicando tu donación...'
