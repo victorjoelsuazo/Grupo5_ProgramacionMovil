@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/subasta.dart';
@@ -26,8 +25,7 @@ class InicioPage extends StatefulWidget {
 class _InicioPageState extends State<InicioPage> {
   late Future<List<Subasta>> _subastasFuture;
 
-  final TextEditingController _busquedaController =
-      TextEditingController();
+  final TextEditingController _busquedaController = TextEditingController();
 
   String _busqueda = '';
   String _categoriaSeleccionada = 'Todas';
@@ -74,10 +72,9 @@ class _InicioPageState extends State<InicioPage> {
     final resultado = subastas.where((subasta) {
       final coincideBusqueda =
           subasta.titulo.toLowerCase().contains(_busqueda) ||
-          subasta.categoria.toLowerCase().contains(_busqueda);
+              subasta.categoria.toLowerCase().contains(_busqueda);
 
-      final coincideCategoria =
-          _categoriaSeleccionada == 'Todas' ||
+      final coincideCategoria = _categoriaSeleccionada == 'Todas' ||
           subasta.categoria == _categoriaSeleccionada;
 
       return coincideBusqueda && coincideCategoria;
@@ -196,41 +193,49 @@ class _InicioPageState extends State<InicioPage> {
     );
   }
 
-  Widget _mensajeVacio() {
+  Widget _mensajeVacio({required bool catalogoVacio}) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.search_off,
+            Icon(
+              catalogoVacio ? Icons.inventory_2_outlined : Icons.search_off,
               size: 52,
               color: Colors.grey,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'No encontramos artículos.',
-              style: TextStyle(
+            Text(
+              catalogoVacio
+                  ? 'Todavía no hay donaciones disponibles.'
+                  : 'No encontramos artículos.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Probá con otra búsqueda o seleccioná '
-              'una categoría diferente.',
+            Text(
+              catalogoVacio
+                  ? 'Cuando se publiquen nuevos artículos, aparecerán aquí.'
+                  : 'Probá con otra búsqueda o seleccioná una categoría diferente.',
               textAlign: TextAlign.center,
             ),
             TextButton(
-              onPressed: () {
-                _busquedaController.clear();
-                setState(() {
-                  _busqueda = '';
-                  _categoriaSeleccionada = 'Todas';
-                });
-              },
-              child: const Text('Ver todas las donaciones'),
+              onPressed: catalogoVacio
+                  ? _cargarSubastas
+                  : () {
+                      _busquedaController.clear();
+                      setState(() {
+                        _busqueda = '';
+                        _categoriaSeleccionada = 'Todas';
+                      });
+                    },
+              child: Text(
+                catalogoVacio ? 'Volver a cargar' : 'Ver todas las donaciones',
+              ),
             ),
           ],
         ),
@@ -246,13 +251,10 @@ class _InicioPageState extends State<InicioPage> {
     const anchoMaximoTarjeta = 360.0;
     const anchoMinimoTarjeta = 270.0;
 
-    final columnas = (ancho / (anchoMinimoTarjeta + separacion))
-        .floor()
-        .clamp(1, 5);
+    final columnas =
+        (ancho / (anchoMinimoTarjeta + separacion)).floor().clamp(1, 5);
 
-    final anchoTarjeta = ((ancho -
-                (separacion * (columnas - 1))) /
-            columnas)
+    final anchoTarjeta = ((ancho - (separacion * (columnas - 1))) / columnas)
         .clamp(0.0, anchoMaximoTarjeta);
 
     return Wrap(
@@ -284,13 +286,11 @@ class _InicioPageState extends State<InicioPage> {
           _construirEncabezado(),
           _construirCategorias(),
           _construirTituloSeccion(),
-
           Expanded(
             child: FutureBuilder<List<Subasta>>(
               future: _subastasFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -339,13 +339,13 @@ class _InicioPageState extends State<InicioPage> {
                 final filtradas = _filtrarSubastas(subastas);
 
                 if (filtradas.isEmpty) {
-                  return _mensajeVacio();
+                  return _mensajeVacio(
+                    catalogoVacio: subastas.isEmpty,
+                  );
                 }
-
                 return RefreshIndicator(
                   onRefresh: () async {
-                    final nuevaCarga =
-                        SubastaService().obtenerSubastas();
+                    final nuevaCarga = SubastaService().obtenerSubastas();
 
                     setState(() {
                       _subastasFuture = nuevaCarga;
@@ -355,12 +355,10 @@ class _InicioPageState extends State<InicioPage> {
                   },
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final anchoContenido =
-                          constraints.maxWidth - 24;
+                      final anchoContenido = constraints.maxWidth - 24;
 
                       return SingleChildScrollView(
-                        physics:
-                            const AlwaysScrollableScrollPhysics(),
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(12),
                         child: Center(
                           child: ConstrainedBox(

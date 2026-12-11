@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/oferta.dart';
@@ -19,8 +18,8 @@ class GanadorTexto extends StatelessWidget {
       if (caracteres.isEmpty) return '';
 
       final visibles = caracteres.take(2).toList();
-      final asteriscos = '*' *
-          (caracteres.length <= 2 ? 1 : caracteres.length - 2);
+      final asteriscos =
+          '*' * (caracteres.length <= 2 ? 1 : caracteres.length - 2);
 
       return '${String.fromCharCodes(visibles)}$asteriscos';
     }).join(' ');
@@ -52,9 +51,7 @@ class GanadorTexto extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: Theme.of(context)
-                .colorScheme
-                .primaryContainer,
+            color: Theme.of(context).colorScheme.primaryContainer,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
