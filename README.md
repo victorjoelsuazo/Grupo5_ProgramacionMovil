@@ -1,24 +1,42 @@
-# Subasta Solidaria
+## PROYECTO PROGRAMACION MOVIL - GRUPO 5
 
-Aplicación móvil académica desarrollada con Flutter y Dart para publicar artículos donados, recibir ofertas y apoyar iniciativas solidarias.
+# Participantes
+- Victor Joel Suazo López (Persona A - Codigo/Servicios)
+- José Armando Cartagena Mendoza (Persona B - Codigo/UI)
+- Giselle Argentina Salgado Hernández (Persona C - Documentación)
+- 
+## Tema Principal: Subasta Solidaria
 
-## Avance de Persona B – Semana 1
+Proyecto de generacion de Aplicacion móvil desarrollada en Flutter y Firebase para gestionar subastas benéficas en tiempo real.
 
-- Pantallas de acceso/registro, inicio, detalle de subasta, publicación, siguiendo e historial.
-- Datos locales de demostración para las subastas.
-- Grilla adaptable con `LayoutBuilder` (1, 2, 3 o 4 columnas según el ancho disponible).
-- Formularios con validaciones para acceso, registro y publicación de artículos.
-- Tema visual propio: vino `#8F1738`, blanco y fondos cálidos claros.
-- Imágenes locales en `assets/images/`, declaradas en `pubspec.yaml`.
-- Widgets reutilizables: `SubastaCard`, `AppButton` y `AppTextField`.
-- Navegación inferior en teléfono y `NavigationRail` en pantallas anchas.
+## Funciones principales
+- Autenticacion real con Firebase Authentication.
+- Publicacion de artículos donados con imagenes locales.
+- Ofertas en tiempo real mediante transacciones de Cloud Firestore.
+- Contador regresivo en vivo y notificaciones locales cuando superan la oferta.
+- Busqueda, filtrado por categoría y ordenamiento por monto.
+- Historial de subastas cerradas con identificación del ganador.
+- Diseño adaptativo: NavigationBar en telefono y NavigationRail en tablet/escritorio.
 
-## Ejecutar
+## Tecnologias
+- Flutter / Dart
+- Firebase Core, Firebase Authentication, Cloud Firestore
+- SharedPreferences
+- flutter_local_notifications
 
-1. Instalar Flutter y configurar un emulador o dispositivo.
-2. Desde la raíz del proyecto ejecutar `flutter pub get`.
-3. Ejecutar `flutter run`.
+## Estructura del proyecto
+- `lib/models/`: Usuario, Subasta, Oferta.
+- `lib/pages/`: Login, Inicio, Detalle, Publicar, Siguiendo, Historial.
+- `lib/widgets/`: SubastaCard, ContadorRegresivo, GanadorTexto, AppButton, AppTextField.
+- `lib/services/`: AuthService, SubastaService, NotificacionService, PrefsService.
+- `assets/images/`: Imagenes locales de los artículos.
 
-## Nota de alcance
+## Configuracion
+1. Extraer en maquina o clonar el repositorio
+2. Ejecutar `flutter pub get`.
+3. Verificar que `android/app/google-services.json` y `lib/firebase_options.dart` esten presentes.
+4. Ejecutar `flutter run`.
 
-Esta versión utiliza datos de prueba locales. El inicio de sesión y las ofertas son demostrativos; todavía no se conectan a Firebase. La integración con los servicios reales se realizará en las siguientes etapas del proyecto.
+## Uso de Inteligencia Artificial
+La IA se utilizo para validar compatabilidad al momento de que se extraia las ultimas versiones del repositorio, ya que en ocasiones teniamos que validar las versiones correctas de cada dependencia o paquete que se utiliza durante la codificacion
+
